@@ -2,7 +2,7 @@ import { Head } from '@inertiajs/react'
 import Navbar from '@/Components/Navbar'
 import Footer from '@/Components/Footer'
 
-export default function Conocenos() {
+export default function Conocenos({ branches = [] }) {
 
     return (
         <>
@@ -167,6 +167,76 @@ export default function Conocenos() {
                     </div>
 
                 </section>
+
+                {/* LOCALES */}
+                {branches.length > 0 && (
+                    <section id="locales" className="max-w-6xl mx-auto px-6 pb-24">
+                        <div className="mb-12 max-w-2xl">
+                            <p className="text-sm uppercase tracking-[0.2em] text-neutral-500 mb-3">Visítanos</p>
+                            <h2 className="text-5xl font-light tracking-tight text-balance">
+                                Nuestros locales
+                            </h2>
+                            <p className="mt-4 text-lg text-neutral-600 text-pretty">
+                                Encuentra velas Hikari en {branches.length === 3 ? 'estos tres puntos' : 'estos puntos'} de La Laguna.
+                            </p>
+                        </div>
+
+                        <ul className="grid gap-6 md:grid-cols-3">
+                            {branches.map((branch) => (
+                                <li
+                                    key={branch.id}
+                                    className="group flex flex-col rounded-3xl bg-white p-7 ring-1 ring-black/5 shadow-[0_1px_2px_rgba(0,0,0,.04),0_12px_32px_-16px_rgba(0,0,0,.18)] transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(.22,1,.36,1)] hover:-translate-y-1 hover:shadow-[0_2px_4px_rgba(0,0,0,.06),0_24px_48px_-20px_rgba(0,0,0,.28)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                                >
+                                    {branch.host_business && (
+                                        <p className="text-xs uppercase tracking-[0.18em] text-orange-600 mb-2">
+                                            Dentro de {branch.host_business}
+                                        </p>
+                                    )}
+                                    <h3 className="text-2xl font-semibold tracking-tight mb-4">{branch.name}</h3>
+
+                                    <p className="text-neutral-700 leading-relaxed">{branch.address}</p>
+                                    {branch.references && (
+                                        <p className="mt-2 text-sm text-neutral-500">{branch.references}</p>
+                                    )}
+
+                                    <dl className="mt-6 space-y-1.5 border-t border-neutral-100 pt-5 text-sm">
+                                        {branch.hours.map((row) => (
+                                            <div key={row.days} className="flex justify-between gap-4">
+                                                <dt className="text-neutral-500">{row.days}</dt>
+                                                <dd className={`tabular-nums ${row.hours === 'Cerrado' ? 'text-neutral-400' : 'font-medium text-neutral-800'}`}>
+                                                    {row.hours}
+                                                </dd>
+                                            </div>
+                                        ))}
+                                    </dl>
+
+                                    {branch.phone && (
+                                        <a href={`tel:${branch.phone.replace(/[^\d+]/g, '')}`} className="mt-4 text-sm text-neutral-600 hover:text-orange-600">
+                                            Tel. {branch.phone}
+                                        </a>
+                                    )}
+
+                                    {branch.maps_url?.startsWith('https://') && (
+                                        <a
+                                            href={branch.maps_url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="mt-auto pt-6"
+                                        >
+                                            <span className="inline-flex items-center gap-2 rounded-full bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-orange-600">
+                                                Cómo llegar
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+                                                    <path d="M7 17L17 7M9 7h8v8" />
+                                                </svg>
+                                            </span>
+                                            <span className="sr-only"> (abre Google Maps)</span>
+                                        </a>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
 
             </div>
             <Footer />

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Scent;
@@ -153,7 +154,22 @@ class PublicController extends Controller
 
     public function conocenos()
     {
-        return Inertia::render('Conocenos');
+        // Solo datos públicos de los locales activos
+        $branches = Branch::where('is_active', true)
+            ->orderBy('name')
+            ->get()
+            ->map(fn (Branch $branch) => [
+                'id' => $branch->id,
+                'name' => $branch->name,
+                'host_business' => $branch->host_business,
+                'address' => $branch->fullAddress(),
+                'references' => $branch->references,
+                'maps_url' => $branch->google_maps_url,
+                'phone' => $branch->phone,
+                'hours' => $branch->hoursSummary(),
+            ]);
+
+        return Inertia::render('Conocenos', ['branches' => $branches]);
     }
 
     public function privacy()

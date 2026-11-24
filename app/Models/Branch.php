@@ -43,6 +43,49 @@ class Branch extends Model
         return $week;
     }
 
+    private const SHORT_DAYS = [
+        'lunes' => 'Lun', 'martes' => 'Mar', 'miercoles' => 'Mié', 'jueves' => 'Jue',
+        'viernes' => 'Vie', 'sabado' => 'Sáb', 'domingo' => 'Dom',
+    ];
+
+    // Horario compacto: [['days' => 'Mar – Vie', 'hours' => '11:00 a 18:00'], ...] + días cerrados
+    public function hoursSummary(): array
+    {
+        $groups = [];
+        $closed = [];
+
+        foreach ($this->weeklyHours() as $day => $hours) {
+            if ($hours === 'Cerrado') {
+                $closed[] = self::SHORT_DAYS[$day];
+
+                continue;
+            }
+
+            $last = array_key_last($groups);
+            if ($last !== null && $groups[$last]['hours'] === $hours && $groups[$last]['next'] === $day) {
+                $groups[$last]['to'] = $day;
+            } else {
+                $groups[] = ['from' => $day, 'to' => $day, 'hours' => $hours];
+            }
+
+            $keys = array_keys(self::DAYS);
+            $groups[array_key_last($groups)]['next'] = $keys[array_search($day, $keys) + 1] ?? null;
+        }
+
+        $rows = array_map(fn ($g) => [
+            'days' => $g['from'] === $g['to']
+                ? self::SHORT_DAYS[$g['from']]
+                : self::SHORT_DAYS[$g['from']].' – '.self::SHORT_DAYS[$g['to']],
+            'hours' => $g['hours'],
+        ], $groups);
+
+        if ($closed) {
+            $rows[] = ['days' => implode(' y ', $closed), 'hours' => 'Cerrado'];
+        }
+
+        return $rows;
+    }
+
     protected static function booted(): void
     {
         // Solo una principal
