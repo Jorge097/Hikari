@@ -28,7 +28,7 @@ class CheckoutController extends Controller
     public function store(CheckoutRequest $request, CheckoutService $checkout): HttpResponse|RedirectResponse
     {
         if (! $this->stripeConfigured()) {
-            return back()->withErrors(['payment' => 'Los pagos en línea aún no están disponibles. Envía tu pedido por WhatsApp.']);
+            return back()->withErrors(['payment' => 'Los pagos en línea no están disponibles en este momento. Intenta de nuevo más tarde.']);
         }
 
         $order = $checkout->createOrder($request->validated());

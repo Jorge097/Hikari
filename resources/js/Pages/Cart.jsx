@@ -9,29 +9,6 @@ export default function Cart({ auth }) {
     const { cart, removeFromCart, cartTotal } = useCart();
     const { flash } = usePage().props;
 
-    const sendWhatsApp = () => {
-        const phoneNumber = "528717811541";
-
-        if (cart.length === 0) return;
-
-        let message = `¡Hola! Me gustaría realizar un pedido en Hikari:\n\n`;
-
-        cart.forEach(item => {
-            message += `* ${item.name}\n`;
-            message += `   - Cantidad: ${item.quantity}\n`;
-            message += `   - Aroma: ${item.selectedScent}\n`;
-            message += `   - Tamaño: ${item.selectedSize || 'Estándar'}\n`;
-            message += `   - Subtotal: $${item.price * item.quantity}\n\n`;
-        });
-
-        message += `*Total a pagar: $${cartTotal}*`;
-        message += `\n\n¿Me podrían proporcionar los datos para la transferencia?`;
-
-        const encodedMessage = encodeURIComponent(message);
-
-        window.open(`https://wa.me/${phoneNumber}?text=${encodedMessage}`, '_blank');
-    };
-
     return (
         <div className="flex flex-col min-h-screen bg-neutral-50"> 
             <Head title="Mi Carrito - Hikari" />
@@ -87,19 +64,13 @@ export default function Cart({ auth }) {
                             <div className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 text-right">
                                 <p className="text-gray-500 mb-1">Total del pedido:</p>
                                 <p className="text-3xl font-black text-neutral-900 mb-8">${cartTotal.toFixed(2)}</p>
-                                <div className="flex flex-col md:flex-row gap-3 md:justify-end">
+                                <div className="flex md:justify-end">
                                     <Link
                                         href={route('checkout')}
-                                        className="w-full md:w-auto bg-neutral-900 text-white px-10 py-4 rounded-full font-bold hover:bg-neutral-700 shadow-lg transition text-center"
+                                        className="w-full md:w-auto bg-neutral-900 text-white px-12 py-4 rounded-full font-bold hover:bg-neutral-700 shadow-lg transition text-center"
                                     >
                                         Pagar en línea
                                     </Link>
-                                    <button
-                                        onClick={sendWhatsApp}
-                                        className="w-full md:w-auto bg-green-500 text-white px-10 py-4 rounded-full font-bold hover:bg-green-600 shadow-lg transition"
-                                    >
-                                        Enviar pedido por WhatsApp 📱
-                                    </button>
                                 </div>
                                 <p className="text-xs text-gray-400 mt-3">Pago con tarjeta, meses sin intereses, OXXO o transferencia SPEI.</p>
                             </div>

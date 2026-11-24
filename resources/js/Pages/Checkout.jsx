@@ -176,7 +176,7 @@ export default function Checkout({ auth, shippingNationalCents, onlinePaymentsEn
                                     </button>
                                 ) : (
                                     <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
-                                        Los pagos en línea aún no están disponibles. <Link href={route('cart')} className="font-bold underline">Envía tu pedido por WhatsApp</Link>.
+                                        Los pagos en línea no están disponibles en este momento. Intenta de nuevo más tarde.
                                     </p>
                                 )}
                                 <p className="text-xs text-gray-400 text-center">Pago seguro con Stripe: tarjeta, meses sin intereses, OXXO o SPEI.</p>
