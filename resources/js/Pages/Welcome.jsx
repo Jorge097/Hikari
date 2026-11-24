@@ -1,7 +1,8 @@
 import { Link, Head } from '@inertiajs/react';
 import React, { useState, useEffect } from 'react';
 import Navbar from '@/Components/Navbar';
-import Footer from '@/Components/Footer'
+import Footer from '@/Components/Footer';
+import FeaturedCarousel from '@/Components/FeaturedCarousel';
 
 /* --- CARRUSEL DINÁMICO  --- */
 function CategoryCard({ category, colorClass }) {
@@ -92,6 +93,15 @@ export default function Welcome({ auth, products, categories }) {
                     </div>
                 </header>
 
+                {/* --- PRODUCTOS DESTACADOS --- */}
+                <section id="productos" className="pt-20 pb-4 max-w-7xl mx-auto px-6">
+                    <div className="flex justify-between items-end mb-10">
+                        <h2 className="text-3xl font-bold text-balance">Productos Destacados</h2>
+                        <Link href={route('velas')} className="text-orange-600 font-medium hover:underline shrink-0">Ver todo &rarr;</Link>
+                    </div>
+                    <FeaturedCarousel products={products} />
+                </section>
+
                 {/* --- SECCIÓN DE CATEGORIAS --- */}
                 <section id="categorias" className="py-16 max-w-7xl mx-auto px-6">
                     <h2 className="text-3xl font-bold mb-10 text-center">Explora nuestras Categorías</h2>
@@ -106,41 +116,6 @@ export default function Welcome({ auth, products, categories }) {
                     </div>
                 </section>
 
-                {/* --- PRODUCTOS DESTACADOS --- */}
-                <section id="productos" className="py-20 max-w-7xl mx-auto px-6">
-                    <div className="flex justify-between items-end mb-12">
-                        <h2 className="text-3xl font-bold">Productos Destacados</h2>
-                        <Link href={route('velas')} className="text-orange-600 font-medium hover:underline">Ver todo &rarr;</Link>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-                        {products.map((product) => (
-                            <Link
-                                key={product.id}
-                                href={route('products.show', product.slug)}
-                                className="group cursor-pointer block"
-                            >
-                                <div className="aspect-[3/4] bg-gray-200 rounded-2xl overflow-hidden mb-4 relative">
-                                    <img
-                                        src={`/storage/${product.image}`}
-                                        alt={product.name}
-                                        className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                                        onError={(e) => { e.target.src = "https://placehold.co/400x600/orange/white?text=Sin+Foto" }}
-                                    />
-                                    {product.is_seasonal && (
-                                        <span className="absolute top-3 left-3 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-full">
-                                            TEMPORADA
-                                        </span>
-                                    )}
-                                </div>
-                                <h3 className="text-lg font-semibold group-hover:text-orange-600 transition">
-                                    {product.name}
-                                </h3>
-                                <p className="font-bold text-neutral-900">${product.price}</p>
-                            </Link>
-                        ))}
-                    </div>
-                </section>
             </div>
             <Footer />
         </>

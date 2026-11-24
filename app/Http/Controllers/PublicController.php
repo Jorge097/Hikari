@@ -22,8 +22,8 @@ class PublicController extends Controller
                 $query->where('is_active', true);
             })
             ->inRandomOrder()
-            ->take(4)
-            ->get();
+            ->take(12) // 3 grupos de 4 en el carrusel
+            ->get(['id', 'name', 'slug', 'price', 'image', 'is_seasonal']);
 
         $categories = Category::where('is_active', true)
             ->with([
