@@ -6,11 +6,15 @@ use App\Filament\Admin\Resources\Branches\Pages\CreateBranch;
 use App\Filament\Admin\Resources\Branches\Pages\EditBranch;
 use App\Filament\Admin\Resources\Branches\Pages\ListBranches;
 use App\Models\Branch;
+use App\Models\Stock;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -49,6 +53,8 @@ class BranchResource extends Resource
                 ->columns(2)
                 ->schema([
                     TextInput::make('name')->label('Nombre')->required()->maxLength(120),
+                    TextInput::make('host_business')->label('Negocio anfitrión')->maxLength(120)
+                        ->helperText('En el folleto: "Local <negocio>".'),
                     Toggle::make('is_active')->label('Activa')->default(true)
                         ->helperText('Si está apagada, su stock no cuenta como disponible.'),
                     Toggle::make('is_main')->label('Sucursal principal')
@@ -70,6 +76,29 @@ class BranchResource extends Resource
                         ->validationMessages(['regex' => 'El código postal debe tener 5 dígitos.'])
                         ->maxLength(5),
                     TextInput::make('references')->label('Referencias')->maxLength(255)->columnSpanFull(),
+                    TextInput::make('google_maps_url')
+                        ->label('Enlace de Google Maps')
+                        ->url()
+                        ->regex('#^https://(maps\.app\.goo\.gl|(www\.)?google\.[a-z.]+/maps|goo\.gl/maps)/#')
+                        ->validationMessages(['regex' => 'Pega un enlace de Google Maps (https://maps.app.goo.gl/...).'])
+                        ->maxLength(500)
+                        ->columnSpanFull(),
+                ]),
+            Section::make('Horario')
+                ->description('Los días que no aparezcan se muestran como Cerrado.')
+                ->schema([
+                    Repeater::make('opening_hours')
+                        ->hiddenLabel()
+                        ->addActionLabel('Agregar horario')
+                        ->columns(3)
+                        ->defaultItems(0)
+                        ->schema([
+                            Select::make('days')->label('Días')->multiple()->options(Branch::DAYS)->required(),
+                            TimePicker::make('opens')->label('Abre')->seconds(false)->format('H:i')->required(),
+                            TimePicker::make('closes')->label('Cierra')->seconds(false)->format('H:i')->required()
+                                ->after('opens')
+                                ->validationMessages(['after' => 'La hora de cierre debe ser después de la de apertura.']),
+                        ]),
                 ]),
             Section::make('Contacto')
                 ->schema([
@@ -81,15 +110,23 @@ class BranchResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            // Velas distintas con piezas y total de piezas
             ->modifyQueryUsing(fn (Builder $query) => $query
-                ->withCount(['stocks as products_count' => fn (Builder $q) => $q->where('quantity', '>', 0)])
+                ->select('branches.*')
+                ->addSelect(['products_count' => Stock::query()
+                    ->selectRaw('count(distinct product_id)')
+                    ->whereColumn('stocks.branch_id', 'branches.id')
+                    ->where('quantity', '>', 0)])
                 ->withSum('stocks as pieces', 'quantity'))
             ->columns([
                 TextColumn::make('name')->label('Nombre')->searchable()->sortable()->weight('bold')
-                    ->description(fn (Branch $record) => $record->is_main ? 'Principal' : null),
+                    ->description(fn (Branch $record) => collect([
+                        $record->host_business ? "Local {$record->host_business}" : null,
+                        $record->is_main ? 'Principal' : null,
+                    ])->filter()->implode(' · ') ?: null),
                 TextColumn::make('city')->label('Ciudad')->searchable()->sortable(),
                 TextColumn::make('phone')->label('Teléfono')->placeholder('—'),
-                TextColumn::make('products_count')->label('Productos')->sortable(),
+                TextColumn::make('products_count')->label('Velas distintas')->sortable(),
                 TextColumn::make('pieces')->label('Piezas')->sortable()->default(0),
                 IconColumn::make('is_active')->label('Activa')->boolean(),
             ])

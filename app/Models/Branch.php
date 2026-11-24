@@ -12,13 +12,36 @@ class Branch extends Model
 
     protected $fillable = [
         'name', 'street', 'exterior_number', 'interior_number', 'neighborhood',
-        'city', 'state', 'postal_code', 'references', 'phone', 'is_active', 'is_main',
+        'city', 'state', 'postal_code', 'references', 'host_business', 'google_maps_url',
+        'opening_hours', 'phone', 'is_active', 'is_main',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
         'is_main' => 'boolean',
+        'opening_hours' => 'array',
     ];
+
+    public const DAYS = [
+        'lunes' => 'Lunes', 'martes' => 'Martes', 'miercoles' => 'Miércoles', 'jueves' => 'Jueves',
+        'viernes' => 'Viernes', 'sabado' => 'Sábado', 'domingo' => 'Domingo',
+    ];
+
+    // Horario por día; los no listados = Cerrado
+    public function weeklyHours(): array
+    {
+        $week = array_fill_keys(array_keys(self::DAYS), 'Cerrado');
+
+        foreach ($this->opening_hours ?? [] as $slot) {
+            foreach ($slot['days'] ?? [] as $day) {
+                if (isset($week[$day])) {
+                    $week[$day] = ($slot['opens'] ?? '?').' a '.($slot['closes'] ?? '?');
+                }
+            }
+        }
+
+        return $week;
+    }
 
     protected static function booted(): void
     {
@@ -57,7 +80,10 @@ class Branch extends Model
 
     public function fullAddress(): string
     {
-        $number = trim(($this->exterior_number ?? '').($this->interior_number ? ' int. '.$this->interior_number : ''));
+        // "int. 4" si es número; "Local 6" se deja tal cual
+        $interior = $this->interior_number;
+        $interior = $interior ? (ctype_digit($interior) ? ' int. '.$interior : ' '.$interior) : '';
+        $number = trim(($this->exterior_number ?? '').$interior);
 
         return collect([trim($this->street.' '.$number), $this->neighborhood, $this->city, $this->state, 'C.P. '.$this->postal_code])
             ->filter()

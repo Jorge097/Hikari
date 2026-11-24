@@ -10,7 +10,7 @@ class StockMovement extends Model
 {
     public const UPDATED_AT = null;
 
-    protected $fillable = ['branch_id', 'product_id', 'type', 'quantity', 'resulting_stock', 'reason', 'order_id', 'user_id'];
+    protected $fillable = ['branch_id', 'product_id', 'scent_id', 'type', 'quantity', 'resulting_stock', 'reason', 'order_id', 'user_id'];
 
     protected $casts = [
         'type' => StockMovementType::class,
@@ -26,6 +26,11 @@ class StockMovement extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function scent(): BelongsTo
+    {
+        return $this->belongsTo(Scent::class);
     }
 
     public function order(): BelongsTo

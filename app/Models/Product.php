@@ -42,35 +42,49 @@ class Product extends Model
         return $this->hasMany(Stock::class);
     }
 
-    // Suma de existencias en sucursales activas (subconsulta)
-    public static function availableStockQuery(): Builder
+    // Existencias del producto en sucursales activas
+    private static function activeStocks(): Builder
     {
         return Stock::query()
-            ->selectRaw('coalesce(sum(quantity), 0)')
             ->whereColumn('stocks.product_id', 'products.id')
             // La relación incluye borradas; aquí se excluyen
             ->whereHas('branch', fn (Builder $query) => $query->where('is_active', true)->whereNull('deleted_at'));
     }
 
+    // Debajo de su mínimo (o del global); incluye agotadas
+    private static function lowCondition(): string
+    {
+        return 'stocks.quantity < coalesce(stocks.min_stock, '.(int) config('inventory.low_stock_threshold').')';
+    }
+
+    public static function availableStockQuery(): Builder
+    {
+        return self::activeStocks()->selectRaw('coalesce(sum(quantity), 0)');
+    }
+
+    // Stock disponible (suma) y combinaciones aroma x sucursal bajas
     public function scopeWithAvailableStock(Builder $query): Builder
     {
         if ($query->getQuery()->columns === null) {
             $query->select('products.*');
         }
 
-        return $query->addSelect(['stock_available' => self::availableStockQuery()]);
+        return $query->addSelect([
+            'stock_available' => self::availableStockQuery(),
+            'low_stock_count' => self::activeStocks()->selectRaw('count(*)')->whereRaw(self::lowCondition()),
+        ]);
     }
 
-    // Lleva inventario y quedan menos del umbral (incluye agotados)
     public function scopeLowStock(Builder $query): Builder
     {
         return $query->where('tracks_stock', true)
-            ->where(self::availableStockQuery(), '<', config('inventory.low_stock_threshold'));
+            ->whereExists(self::activeStocks()->whereRaw(self::lowCondition()));
     }
 
     public function scopeOutOfStock(Builder $query): Builder
     {
-        return $query->where('tracks_stock', true)->where(self::availableStockQuery(), '<=', 0);
+        return $query->where('tracks_stock', true)
+            ->whereExists(self::activeStocks()->where('stocks.quantity', 0));
     }
 
     public function availableStock(): int
