@@ -10,6 +10,9 @@
     .hk-slide-in { animation: hk-slide-in 800ms cubic-bezier(.22, 1, .36, 1) both; }
     .hk-slide-out { animation: hk-slide-out 800ms cubic-bezier(.22, 1, .36, 1) both; }
     .hk-card-in { animation: hk-card-in 900ms cubic-bezier(.22, 1, .36, 1) both; }
+    .hk-slide-in-rev { animation: hk-slide-in-rev 800ms cubic-bezier(.22, 1, .36, 1) both; }
+    .hk-slide-out-rev { animation: hk-slide-out-rev 800ms cubic-bezier(.22, 1, .36, 1) both; }
+    .hk-card-in-rev { animation: hk-card-in-rev 900ms cubic-bezier(.22, 1, .36, 1) both; }
     .hk-progress { animation: hk-progress linear both; }
 
     /* Escala suave según la posición al deslizar (navegadores compatibles) */
@@ -24,6 +27,9 @@
 @keyframes hk-slide-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
 @keyframes hk-slide-out { from { transform: translateX(0); } to { transform: translateX(100%); } }
 @keyframes hk-card-in { from { opacity: .4; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+@keyframes hk-slide-in-rev { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes hk-slide-out-rev { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+@keyframes hk-card-in-rev { from { opacity: .4; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 @keyframes hk-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes hk-focus {
     0% { transform: scale(.9); opacity: .55; }
@@ -32,8 +38,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .hk-slide-in, .hk-card-in { animation: hk-fade-in 300ms ease both; }
-    .hk-slide-out { animation: hk-fade-out 300ms ease both; }
+    .hk-slide-in, .hk-card-in, .hk-slide-in-rev, .hk-card-in-rev { animation: hk-fade-in 300ms ease both; }
+    .hk-slide-out, .hk-slide-out-rev { animation: hk-fade-out 300ms ease both; }
     .hk-touch-card { animation: none; }
 }
 @keyframes hk-fade-in { from { opacity: 0; } to { opacity: 1; } }

@@ -1,13 +1,13 @@
 import { Link } from '@inertiajs/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-const PER_PAGE = 4;
+const PER_PAGE = 5;
 const INTERVAL_MS = 4000;
 const FALLBACK_IMG = 'https://placehold.co/400x600/orange/white?text=Sin+Foto';
 
 const money = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
 
-// Grupos de 4; el último se completa con los primeros
+// Grupos de 5; el último se completa con los primeros
 function chunk(items) {
     if (items.length <= PER_PAGE) return [items];
     const pages = [];
@@ -47,21 +47,50 @@ function ProductCard({ product, eager = false }) {
     );
 }
 
-// Escritorio: 4 a la vez, cambia solo cada 4 s deslizándose a la derecha
+function Arrow({ side, onClick }) {
+    const next = side === 'right';
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            aria-label={next ? 'Siguientes velas' : 'Velas anteriores'}
+            className={`absolute top-[38%] z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-neutral-900 shadow-[0_2px_6px_rgba(0,0,0,.08),0_12px_24px_-8px_rgba(0,0,0,.3)] ring-1 ring-black/5 backdrop-blur transition-[transform,background-color,color] duration-300 ease-[cubic-bezier(.22,1,.36,1)] hover:scale-110 hover:bg-neutral-900 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${next ? 'right-0 translate-x-1/2' : 'left-0 -translate-x-1/2'}`}
+        >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+                <path d={next ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'} />
+            </svg>
+        </button>
+    );
+}
+
+// Escritorio: 5 a la vez, cambia solo cada 4 s deslizándose a la derecha
 function DesktopRotator({ products }) {
     const pages = useMemo(() => chunk(products), [products]);
     const [page, setPage] = useState(0);
     const [leaving, setLeaving] = useState(null);
+    const [back, setBack] = useState(false); // true = hacia la izquierda
     const [paused, setPaused] = useState(false);
+    const [tick, setTick] = useState(0); // reinicia el temporizador al usar flechas
     const canRotate = pages.length > 1;
 
-    const goTo = useCallback((next) => {
+    const goTo = useCallback((next, reverse) => {
         setPage((current) => {
             if (next === current) return current;
             setLeaving(current);
+            setBack(reverse);
             return next;
         });
+        setTick((t) => t + 1);
     }, []);
+
+    const step = useCallback((delta) => {
+        setPage((current) => {
+            setLeaving(current);
+            setBack(delta < 0);
+            return (current + delta + pages.length) % pages.length;
+        });
+        setTick((t) => t + 1);
+    }, [pages.length]);
 
     useEffect(() => {
         if (!canRotate || paused) return;
@@ -69,15 +98,20 @@ function DesktopRotator({ products }) {
             if (document.hidden) return;
             setPage((current) => {
                 setLeaving(current);
+                setBack(false);
                 return (current + 1) % pages.length;
             });
         }, INTERVAL_MS);
         return () => clearInterval(timer);
-    }, [canRotate, paused, pages.length]);
+    }, [canRotate, paused, pages.length, tick]);
+
+    const animating = leaving !== null;
+    const inClass = animating ? (back ? 'hk-slide-in-rev' : 'hk-slide-in') : '';
+    const cardClass = animating ? (back ? 'hk-card-in-rev' : 'hk-card-in') : '';
 
     return (
         <div
-            className="hidden lg:block"
+            className="relative hidden lg:block"
             role="region"
             aria-roledescription="carrusel"
             aria-label="Productos destacados"
@@ -85,22 +119,27 @@ function DesktopRotator({ products }) {
             onMouseLeave={() => setPaused(false)}
             onFocus={() => setPaused(true)}
             onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false); }}
+            onKeyDown={(e) => {
+                if (!canRotate) return;
+                if (e.key === 'ArrowRight') step(1);
+                if (e.key === 'ArrowLeft') step(-1);
+            }}
         >
             <div className="relative overflow-hidden">
                 {/* Página actual en flujo (reserva la altura) */}
-                <div key={`in-${page}`} className={`grid grid-cols-4 gap-8 ${leaving !== null ? 'hk-slide-in' : ''}`}>
+                <div key={`in-${page}`} className={`grid grid-cols-5 gap-6 ${inClass}`}>
                     {pages[page].map((product, i) => (
-                        <div key={`${product.id}-${i}`} className={leaving !== null ? 'hk-card-in' : ''} style={{ animationDelay: `${i * 60}ms` }}>
+                        <div key={`${product.id}-${i}`} className={cardClass} style={{ animationDelay: `${(back ? PER_PAGE - 1 - i : i) * 50}ms` }}>
                             <ProductCard product={product} eager={page === 0} />
                         </div>
                     ))}
                 </div>
-                {leaving !== null && (
+                {animating && (
                     <div
                         key={`out-${leaving}`}
                         aria-hidden="true"
                         inert=""
-                        className="hk-slide-out pointer-events-none absolute inset-0 grid grid-cols-4 gap-8"
+                        className={`pointer-events-none absolute inset-0 grid grid-cols-5 gap-6 ${back ? 'hk-slide-out-rev' : 'hk-slide-out'}`}
                         onAnimationEnd={(e) => { if (e.target === e.currentTarget) setLeaving(null); }}
                     >
                         {pages[leaving].map((product, i) => (
@@ -113,27 +152,32 @@ function DesktopRotator({ products }) {
             </div>
 
             {canRotate && (
-                <div className="mt-10 flex justify-center gap-2">
-                    {pages.map((_, i) => (
-                        <button
-                            key={i}
-                            type="button"
-                            onClick={() => goTo(i)}
-                            aria-label={`Ver grupo ${i + 1} de ${pages.length}`}
-                            aria-current={i === page}
-                            className="group/dot relative h-2 w-10 overflow-hidden rounded-full bg-neutral-200 outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
-                        >
-                            {/* Barra de progreso del grupo actual */}
-                            {i === page && (
-                                <span
-                                    key={`p-${page}`}
-                                    className={`absolute inset-0 origin-left rounded-full bg-neutral-900 ${paused ? '' : 'hk-progress'}`}
-                                    style={{ animationDuration: `${INTERVAL_MS}ms` }}
-                                />
-                            )}
-                        </button>
-                    ))}
-                </div>
+                <>
+                    <Arrow side="left" onClick={() => step(-1)} />
+                    <Arrow side="right" onClick={() => step(1)} />
+
+                    <div className="mt-10 flex justify-center gap-2">
+                        {pages.map((_, i) => (
+                            <button
+                                key={i}
+                                type="button"
+                                onClick={() => goTo(i, i < page)}
+                                aria-label={`Ver grupo ${i + 1} de ${pages.length}`}
+                                aria-current={i === page}
+                                className="relative h-2 w-10 overflow-hidden rounded-full bg-neutral-200 outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
+                            >
+                                {/* Barra de progreso del grupo actual */}
+                                {i === page && (
+                                    <span
+                                        key={`p-${page}-${tick}`}
+                                        className={`absolute inset-0 origin-left rounded-full bg-neutral-900 ${paused ? '' : 'hk-progress'}`}
+                                        style={{ animationDuration: `${INTERVAL_MS}ms` }}
+                                    />
+                                )}
+                            </button>
+                        ))}
+                    </div>
+                </>
             )}
         </div>
     );
