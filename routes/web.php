@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\InvoiceRequestController;
+use App\Http\Controllers\MetaCatalogController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\StripeWebhookController;
@@ -32,6 +33,12 @@ Route::controller(PublicController::class)->group(function () {
         ->name('privacy');
 
 });
+
+/* CATÁLOGO DE FACEBOOK / INSTAGRAM (URL registrada en Meta, no cambiarla) */
+
+Route::get('/facebook-catalogo.xml', MetaCatalogController::class)
+    ->middleware('throttle:60,1')
+    ->name('catalog.meta');
 
 /* CHECKOUT Y PAGOS */
 
