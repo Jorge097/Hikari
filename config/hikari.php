@@ -16,8 +16,10 @@ return [
 
     // Datos del responsable para el aviso de privacidad (completar en .env)
     'privacy' => [
-        'version' => '2026-11-22',
-        'responsible' => env('HIKARI_PRIVACY_RESPONSIBLE', 'Hikari Candles & Co.'),
+        // Cambiarla al editar el aviso: queda registrada en cada pedido
+        'version' => '2026-11-24',
+        // Nombre legal (persona física o moral), no solo la marca
+        'responsible' => env('HIKARI_PRIVACY_RESPONSIBLE'),
         'address' => env('HIKARI_PRIVACY_ADDRESS'),
         'email' => env('HIKARI_PRIVACY_EMAIL'),
         'phone' => env('HIKARI_PRIVACY_PHONE', '871 781 1541'),

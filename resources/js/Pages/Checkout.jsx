@@ -3,6 +3,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
 import InputError from '@/Components/InputError';
+import PrivacyNotice from '@/Components/PrivacyNotice';
 import { useCart } from '@/Hooks/useCart';
 
 const inputClass = 'w-full border border-gray-200 rounded-xl p-3 focus:border-neutral-900 focus:ring-neutral-900';
@@ -169,6 +170,7 @@ export default function Checkout({ auth, shippingNationalCents, onlinePaymentsEn
                                     </span>
                                 </label>
                                 <InputError message={errors.privacy_accepted} />
+                                <PrivacyNotice purpose="registrar, cobrar y entregar tu pedido, y enviarte avisos sobre él" />
 
                                 {onlinePaymentsEnabled ? (
                                     <button type="submit" disabled={processing} className="w-full bg-neutral-900 text-white py-4 rounded-full font-bold hover:bg-neutral-700 disabled:opacity-50 transition">

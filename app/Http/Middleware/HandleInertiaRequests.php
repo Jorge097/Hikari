@@ -38,6 +38,11 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'message' => fn () => $request->session()->get('message'),
             ],
+            // Para el aviso simplificado en formularios (solo datos públicos)
+            'privacy' => fn () => [
+                'responsible' => config('hikari.privacy.responsible'),
+                'email' => config('hikari.privacy.email'),
+            ],
             'all_products' => Product::where('is_active', true)->select('id', 'name', 'slug', 'image')->get(),
         ];
     }

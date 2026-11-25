@@ -71,7 +71,10 @@ class ProductionPreflight extends Command
         );
 
         // Aviso de privacidad
-        $this->check('Domicilio y correo del aviso de privacidad', filled(config('hikari.privacy.address')) && filled(config('hikari.privacy.email')));
+        $this->check(
+            'Responsable, domicilio y correo del aviso de privacidad',
+            filled(config('hikari.privacy.responsible')) && filled(config('hikari.privacy.address')) && filled(config('hikari.privacy.email')),
+        );
 
         // Facturación
         $this->check('Credenciales de Facturama', filled(config('services.facturama.user')) && filled(config('services.facturama.password')), 'warn');

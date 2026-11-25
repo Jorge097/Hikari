@@ -42,6 +42,7 @@ class DeployTest extends TestCase
             'mail.default' => 'smtp',
             'mail.from.address' => 'pedidos@hikaricandlesandco.com',
             'hikari.report_emails' => ['charlotte@hikaricandlesandco.com'],
+            'hikari.privacy.responsible' => 'Responsable',
             'hikari.privacy.address' => 'Domicilio',
             'hikari.privacy.email' => 'privacidad@hikaricandlesandco.com',
         ]);

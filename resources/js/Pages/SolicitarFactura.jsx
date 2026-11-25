@@ -3,6 +3,7 @@ import { Head, useForm, usePage } from '@inertiajs/react';
 import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
 import InputError from '@/Components/InputError';
+import PrivacyNotice from '@/Components/PrivacyNotice';
 
 const inputClass = 'w-full border border-gray-200 rounded-xl p-3 focus:border-neutral-900 focus:ring-neutral-900';
 
@@ -90,6 +91,8 @@ export default function SolicitarFactura({ auth, folio, taxRegimes, cfdiUses }) 
                                 ))}
                             </select>
                         </Field>
+
+                        <PrivacyNotice purpose="emitir tu factura (CFDI) y cumplir obligaciones fiscales" />
 
                         <button type="submit" disabled={processing} className="w-full bg-neutral-900 text-white py-4 rounded-full font-bold hover:bg-neutral-700 disabled:opacity-50 transition">
                             {processing ? 'Enviando…' : 'Solicitar factura'}
