@@ -35,11 +35,6 @@ function ProductCard({ product, eager = false }) {
                     className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-105"
                     onError={(e) => { e.currentTarget.src = FALLBACK_IMG; }}
                 />
-                {product.is_seasonal && (
-                    <span className="absolute left-3 top-3 rounded-full bg-red-500 px-2.5 py-1 text-xs font-bold tracking-wide text-white">
-                        TEMPORADA
-                    </span>
-                )}
             </div>
             <h3 className="text-base font-semibold leading-snug transition-colors group-hover:text-orange-600 sm:text-lg">{product.name}</h3>
             <p className="font-bold text-neutral-900">{money.format(Number(product.price))}</p>

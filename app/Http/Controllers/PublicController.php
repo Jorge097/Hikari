@@ -24,7 +24,7 @@ class PublicController extends Controller
             })
             ->inRandomOrder()
             ->take(25) // 5 grupos de 5 en el carrusel
-            ->get(['id', 'name', 'slug', 'price', 'image', 'is_seasonal']);
+            ->get(['id', 'name', 'slug', 'price', 'image']);
 
         $categories = Category::where('is_active', true)
             ->with([
