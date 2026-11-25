@@ -165,8 +165,10 @@ export default function Checkout({ auth, shippingNationalCents, onlinePaymentsEn
                                 <label className="flex items-start gap-2 text-sm text-gray-600">
                                     <input type="checkbox" className="mt-1 rounded" checked={data.privacy_accepted} onChange={(e) => setData('privacy_accepted', e.target.checked)} required />
                                     <span>
-                                        He leído y acepto el{' '}
-                                        <a href={route('privacy')} target="_blank" rel="noopener" className="font-bold underline">aviso de privacidad</a>.
+                                        He leído y acepto los{' '}
+                                        <a href={route('terms')} target="_blank" rel="noopener noreferrer" className="font-bold underline">términos y condiciones</a>{' '}
+                                        y el{' '}
+                                        <a href={route('privacy')} target="_blank" rel="noopener noreferrer" className="font-bold underline">aviso de privacidad</a>.
                                     </span>
                                 </label>
                                 <InputError message={errors.privacy_accepted} />

@@ -58,6 +58,10 @@ export default function Footer() {
                         Solicitar factura
                     </Link>
 
+                    <Link href={route('terms')} className="hover:text-orange-400 underline-offset-4 hover:underline">
+                        Términos y condiciones
+                    </Link>
+
                     <Link href={route('privacy')} className="hover:text-orange-400 underline-offset-4 hover:underline">
                         Aviso de privacidad
                     </Link>

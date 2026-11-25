@@ -172,6 +172,15 @@ class PublicController extends Controller
         return Inertia::render('Conocenos', ['branches' => $branches]);
     }
 
+    public function terms()
+    {
+        return Inertia::render('TerminosCondiciones', [
+            'version' => config('hikari.terms_version'),
+            'contact' => config('hikari.privacy'),
+            'shippingNationalCents' => (int) config('hikari.shipping_national_cents'),
+        ]);
+    }
+
     public function privacy()
     {
         return Inertia::render('AvisoPrivacidad', [

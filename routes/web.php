@@ -32,6 +32,9 @@ Route::controller(PublicController::class)->group(function () {
     Route::get('/aviso-de-privacidad', 'privacy')
         ->name('privacy');
 
+    Route::get('/terminos-y-condiciones', 'terms')
+        ->name('terms');
+
 });
 
 /* CATÁLOGO DE FACEBOOK / INSTAGRAM (URL registrada en Meta, no cambiarla) */
