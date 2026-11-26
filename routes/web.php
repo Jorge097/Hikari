@@ -35,6 +35,12 @@ Route::controller(PublicController::class)->group(function () {
     Route::get('/terminos-y-condiciones', 'terms')
         ->name('terms');
 
+    Route::get('/politica-de-devoluciones', 'returns')
+        ->name('returns');
+
+    Route::get('/politica-de-envios', 'shipping')
+        ->name('shipping');
+
 });
 
 /* CATÁLOGO DE FACEBOOK / INSTAGRAM (URL registrada en Meta, no cambiarla) */

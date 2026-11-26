@@ -174,11 +174,35 @@ class PublicController extends Controller
 
     public function terms()
     {
-        return Inertia::render('TerminosCondiciones', [
+        return Inertia::render('TerminosCondiciones', $this->legalProps());
+    }
+
+    public function returns()
+    {
+        return Inertia::render('PoliticaDevoluciones', $this->legalProps());
+    }
+
+    public function shipping()
+    {
+        return Inertia::render('PoliticaEnvios', $this->legalProps());
+    }
+
+    // Datos comunes de las páginas legales (solo públicos)
+    private function legalProps(): array
+    {
+        $privacy = config('hikari.privacy');
+
+        return [
             'version' => config('hikari.terms_version'),
-            'contact' => config('hikari.privacy'),
+            'contact' => [
+                'responsible' => $privacy['responsible'],
+                'address' => $privacy['address'],
+                'email' => $privacy['email'],
+                'phone' => $privacy['phone'],
+            ],
+            'productionDays' => config('hikari.production_days'),
             'shippingNationalCents' => (int) config('hikari.shipping_national_cents'),
-        ]);
+        ];
     }
 
     public function privacy()

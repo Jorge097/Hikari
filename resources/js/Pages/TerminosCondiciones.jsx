@@ -1,15 +1,14 @@
 import { Link } from '@inertiajs/react';
 import { LegalDocument, LegalSection, MailLink, pending } from '@/Components/LegalDocument';
 
-// Basado en la LFPC: arts. 7 bis (precio total), 56 (revocación), 76 bis (comercio electrónico) y 92 (reposición o devolución)
+// Políticas de devoluciones y envíos en sus propias páginas (decisión de Charlotte: ver docs/legal.md)
 const SECTIONS = [
     ['proveedor', 'Quién vende'],
     ['productos', 'Productos'],
     ['precios', 'Precios y pagos'],
     ['pedidos', 'Pedidos y elaboración'],
     ['entregas', 'Entregas y envíos'],
-    ['cancelaciones', 'Cancelaciones'],
-    ['devoluciones', 'Devoluciones y garantía'],
+    ['devoluciones', 'Cancelaciones y devoluciones'],
     ['facturacion', 'Facturación'],
     ['cuidados', 'Uso seguro de las velas'],
     ['propiedad', 'Propiedad intelectual'],
@@ -17,9 +16,10 @@ const SECTIONS = [
     ['quejas', 'Quejas y ley aplicable'],
 ];
 
-const money = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
+const range = ([from, to]) => `${from} a ${to} días hábiles`;
+const linkClass = 'font-semibold text-neutral-900 underline underline-offset-4 hover:text-orange-600';
 
-export default function TerminosCondiciones({ version, contact, shippingNationalCents }) {
+export default function TerminosCondiciones({ version, contact, productionDays }) {
     const email = <MailLink email={contact.email} />;
 
     return (
@@ -35,13 +35,13 @@ export default function TerminosCondiciones({ version, contact, shippingNational
                     Hikari Candles &amp; Co.
                 </p>
                 <ul>
-                    <li><strong>Domicilio:</strong> {pending(contact.address, 'domicilio')}.</li>
+                    <li><strong>Ubicación:</strong> {pending(contact.address, 'ubicación')}.</li>
                     <li><strong>Correo:</strong> {email}.</li>
                     {contact.phone && <li><strong>Teléfono y WhatsApp:</strong> {contact.phone}.</li>}
                 </ul>
                 <p>
                     También puedes encontrarnos en nuestros locales, listados en{' '}
-                    <Link href={`${route('conocenos')}#locales`} className="font-semibold text-neutral-900 underline underline-offset-4 hover:text-orange-600">Conócenos</Link>.
+                    <Link href={`${route('conocenos')}#locales`} className={linkClass}>Conócenos</Link>.
                 </p>
             </LegalSection>
 
@@ -71,66 +71,45 @@ export default function TerminosCondiciones({ version, contact, shippingNational
             </LegalSection>
 
             <LegalSection id="pedidos" n={4} title="Pedidos y elaboración">
+                <ul>
+                    {/* Fase 8: agregar "entrega inmediata" cuando el sitio muestre existencias */}
+                    <li><strong>Bajo pedido:</strong> {range(productionDays.standard)} de elaboración desde que se confirma tu pago.</li>
+                    <li>
+                        <strong>Personalizados:</strong> {range(productionDays.custom)} desde que apruebas la propuesta de diseño y pagas el
+                        anticipo del 50 %; el 50 % restante se paga antes de la entrega.
+                    </li>
+                </ul>
                 <p>
-                    Elaboramos las velas sobre pedido. Al recibir tu pago te confirmaremos por correo o WhatsApp el tiempo estimado de
-                    elaboración y entrega. Si indicaste la fecha de un evento, haremos lo posible por tenerlo antes; si no fuera posible,
-                    te avisaremos para que decidas si mantienes o cancelas el pedido.
-                </p>
-                <p>
-                    Si después de pagar un producto ya no estuviera disponible, te lo diremos y podrás elegir otro o recibir el reembolso completo.
+                    Los tiempos dependen de materiales y volumen de pedidos. Si después de pagar un producto ya no estuviera disponible, te
+                    avisaremos para que elijas otro, esperes su elaboración o recibas el reembolso.
                 </p>
             </LegalSection>
 
             <LegalSection id="entregas" n={5} title="Entregas y envíos">
-                <ul>
-                    <li>
-                        <strong>Entrega local o recoger:</strong> sin costo en La Laguna. Coordinamos contigo por WhatsApp el lugar, día y hora.
-                    </li>
-                    <li>
-                        <strong>Envío nacional:</strong>{' '}
-                        {shippingNationalCents > 0
-                            ? <>{money.format(shippingNationalCents / 100)} por pedido, que se suma al total antes de pagar.</>
-                            : <>el costo se muestra antes de pagar.</>}{' '}
-                        Te enviaremos la guía de rastreo cuando salga tu paquete.
-                    </li>
-                    <li>Revisa que tu dirección esté completa: si la paquetería no puede entregar por un dato incorrecto, el reenvío podría tener costo.</li>
-                    <li>Al recibir tu pedido, revísalo y avísanos lo antes posible si llegó dañado, con fotos del empaque y del producto.</li>
-                </ul>
-            </LegalSection>
-
-            <LegalSection id="cancelaciones" n={6} title="Cancelaciones">
                 <p>
-                    Puedes cancelar tu pedido escribiéndonos a {email}. Si todavía no empezamos a elaborarlo, te devolvemos el total pagado.
-                    Si ya está en elaboración o listo, aplica lo que se describe en la siguiente sección.
+                    Puedes recoger tu pedido o recibirlo en tu domicilio. Los tiempos, costos y condiciones están en nuestra{' '}
+                    <Link href={route('shipping')} className={linkClass}>política de envíos</Link>.
                 </p>
             </LegalSection>
 
-            <LegalSection id="devoluciones" n={7} title="Devoluciones y garantía">
+            <LegalSection id="devoluciones" n={6} title="Cancelaciones y devoluciones">
                 <p>
-                    <strong>Derecho a revocar la compra.</strong> Como compraste a distancia, tienes <strong>5 días hábiles</strong> a partir
-                    de que recibes tu pedido para arrepentirte, sin necesidad de dar una razón. Avísanos por correo o WhatsApp dentro de ese
-                    plazo y devuelve el producto sin usar y en su empaque. Te reembolsaremos lo que pagaste; el costo de flete y seguro de la
-                    devolución corre por tu cuenta.
-                </p>
-                <p>
-                    <strong>Producto dañado o diferente.</strong> Si tu vela llega rota o dañada, con menos piezas de las que pediste, o no
-                    corresponde al producto, aroma o tamaño que compraste, puedes elegir que te la <strong>repongamos</strong> o que te{' '}
-                    <strong>devolvamos lo pagado</strong>. En este caso nosotros cubrimos el envío.
-                </p>
-                <p>
-                    Los reembolsos se hacen por el mismo medio con el que pagaste, salvo que en ese momento aceptes otro.
+                    Las cancelaciones, devoluciones, cambios y reembolsos se rigen por nuestra{' '}
+                    <Link href={route('returns')} className={linkClass}>política de reembolsos, devoluciones y cancelaciones</Link>.
+                    En resumen: puedes cancelar dentro de las primeras 24 horas si el pedido no ha empezado a elaborarse, y los daños o
+                    errores en tu pedido se reportan dentro de las 48 horas siguientes a recibirlo, con fotos.
                 </p>
             </LegalSection>
 
-            <LegalSection id="facturacion" n={8} title="Facturación">
+            <LegalSection id="facturacion" n={7} title="Facturación">
                 <p>
                     Si necesitas factura (CFDI), solicítala en{' '}
-                    <Link href={route('invoice.request')} className="font-semibold text-neutral-900 underline underline-offset-4 hover:text-orange-600">Solicitar factura</Link>{' '}
+                    <Link href={route('invoice.request')} className={linkClass}>Solicitar factura</Link>{' '}
                     con el folio de tu pedido. Te recomendamos pedirla dentro del mismo mes de tu compra, conforme a las reglas del SAT.
                 </p>
             </LegalSection>
 
-            <LegalSection id="cuidados" n={9} title="Uso seguro de las velas">
+            <LegalSection id="cuidados" n={8} title="Uso seguro de las velas">
                 <ul>
                     <li>Nunca dejes una vela encendida sin supervisión ni al alcance de niños o mascotas.</li>
                     <li>Colócala sobre una superficie estable y resistente al calor, lejos de cortinas y objetos que puedan prenderse.</li>
@@ -140,21 +119,21 @@ export default function TerminosCondiciones({ version, contact, shippingNational
                 <p>No somos responsables por daños causados por no seguir estas indicaciones.</p>
             </LegalSection>
 
-            <LegalSection id="propiedad" n={10} title="Propiedad intelectual">
+            <LegalSection id="propiedad" n={9} title="Propiedad intelectual">
                 <p>
                     La marca Hikari, los diseños, las fotografías y los textos de este sitio son de Hikari Candles &amp; Co. No puedes
                     copiarlos ni usarlos con fines comerciales sin nuestro permiso por escrito.
                 </p>
             </LegalSection>
 
-            <LegalSection id="cambios" n={11} title="Cambios a estos términos">
+            <LegalSection id="cambios" n={10} title="Cambios a estos términos">
                 <p>
                     Podemos actualizar estos términos; la versión vigente es la publicada en esta página con su fecha de actualización.
                     Tu pedido se rige por los términos vigentes el día que lo hiciste.
                 </p>
             </LegalSection>
 
-            <LegalSection id="quejas" n={12} title="Quejas y ley aplicable">
+            <LegalSection id="quejas" n={11} title="Quejas y ley aplicable">
                 <p>
                     Si tienes un problema con tu compra, escríbenos a {email}: queremos resolverlo. También puedes acudir a la Procuraduría
                     Federal del Consumidor (Profeco).
@@ -162,7 +141,7 @@ export default function TerminosCondiciones({ version, contact, shippingNational
                 <p>
                     Estos términos se rigen por las leyes de México, en especial la Ley Federal de Protección al Consumidor. El uso de tus
                     datos personales se explica en nuestro{' '}
-                    <Link href={route('privacy')} className="font-semibold text-neutral-900 underline underline-offset-4 hover:text-orange-600">aviso de privacidad</Link>.
+                    <Link href={route('privacy')} className={linkClass}>aviso de privacidad</Link>.
                 </p>
             </LegalSection>
         </LegalDocument>

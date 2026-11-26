@@ -25,8 +25,14 @@ return [
         'phone' => env('HIKARI_PRIVACY_PHONE', '871 781 1541'),
     ],
 
-    // Cambiarla al editar los términos y condiciones
-    'terms_version' => '2026-11-24',
+    // Cambiarla al editar términos o políticas
+    'terms_version' => '2026-11-26',
+
+    // Días hábiles de elaboración (texto público y fecha estimada)
+    'production_days' => [
+        'standard' => [1, 3],
+        'custom' => [5, 7],
+    ],
 
     // CFDI 4.0; claves SAT pendientes de confirmar con el contador
     'invoicing' => [

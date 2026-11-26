@@ -54,17 +54,17 @@ export default function Footer() {
                 {/* DERECHA */}
                 <div className="flex flex-col items-center md:items-end justify-center gap-2 text-sm text-neutral-400">
 
-                    <Link href={route('invoice.request')} className="hover:text-orange-400 underline-offset-4 hover:underline">
-                        Solicitar factura
-                    </Link>
-
-                    <Link href={route('terms')} className="hover:text-orange-400 underline-offset-4 hover:underline">
-                        Términos y condiciones
-                    </Link>
-
-                    <Link href={route('privacy')} className="hover:text-orange-400 underline-offset-4 hover:underline">
-                        Aviso de privacidad
-                    </Link>
+                    {[
+                        ['invoice.request', 'Solicitar factura'],
+                        ['shipping', 'Política de envíos'],
+                        ['returns', 'Devoluciones y cancelaciones'],
+                        ['terms', 'Términos y condiciones'],
+                        ['privacy', 'Aviso de privacidad'],
+                    ].map(([name, label]) => (
+                        <Link key={name} href={route(name)} className="hover:text-orange-400 underline-offset-4 hover:underline">
+                            {label}
+                        </Link>
+                    ))}
 
                     <span>© {new Date().getFullYear()} Hikari Candles</span>
 
