@@ -22,7 +22,7 @@ class Order extends Model
     use HasFactory;
 
     protected $fillable = [
-        'customer_id', 'origin', 'status', 'currency', 'exchange_rate',
+        'customer_id', 'sales_event_id', 'origin', 'status', 'currency', 'exchange_rate',
         'shipping_cents',
         'shipping_name', 'shipping_phone', 'shipping_address', 'shipping_city',
         'shipping_state', 'shipping_postal_code', 'carrier', 'tracking_number', 'tracking_url',
@@ -104,6 +104,11 @@ class Order extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function salesEvent(): BelongsTo
+    {
+        return $this->belongsTo(SalesEvent::class);
     }
 
     public function items(): HasMany

@@ -48,7 +48,8 @@ class CheckoutService
         });
     }
 
-    private function resolveItems(array $input): array
+    // Partidas con precios del catálogo; también la usa la venta rápida
+    public function resolveItems(array $input): array
     {
         $products = Product::with('category')
             ->whereIn('id', collect($input)->pluck('product_id'))
