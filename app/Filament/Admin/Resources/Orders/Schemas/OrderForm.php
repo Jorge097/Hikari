@@ -46,8 +46,12 @@ class OrderForm
                             ->columnSpanFull(),
                         Select::make('origin')
                             ->label('Origen')
-                            ->options(OrderOrigin::class)
-                            ->default(OrderOrigin::Whatsapp)
+                            // Bazar solo desde Venta rápida
+                            ->options(fn (?Order $record) => collect(OrderOrigin::cases())
+                                ->reject(fn (OrderOrigin $origin) => $origin === OrderOrigin::Bazar && $record?->origin !== OrderOrigin::Bazar)
+                                ->mapWithKeys(fn (OrderOrigin $origin) => [$origin->value => $origin->getLabel()])
+                                ->all())
+                            ->default(OrderOrigin::Whatsapp->value)
                             ->required(),
                         // Al crear queda pendiente; el pago lo ajusta solo
                         Select::make('status')
