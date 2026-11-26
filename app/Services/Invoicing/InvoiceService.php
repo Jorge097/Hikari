@@ -196,7 +196,8 @@ class InvoiceService
     {
         $fail = fn (string $message) => throw ValidationException::withMessages(['folio' => $message]);
 
-        if (! in_array($order->status, [OrderStatus::Pagado, OrderStatus::Enviado, OrderStatus::Entregado], true)) {
+        // Anticipos: pendiente de lo que indique el contador
+        if ($order->status->isClosed() || $order->status === OrderStatus::AnticipoPagado || ! $order->isFullyPaid()) {
             $fail('Solo se pueden facturar pedidos pagados.');
         }
 

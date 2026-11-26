@@ -7,6 +7,7 @@ use App\Enums\OrderOrigin;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
+use App\Exceptions\InvalidOrderTransition;
 use App\Mail\OrderConfirmation;
 use App\Services\FolioGenerator;
 use App\Services\OrderTotals;
@@ -27,6 +28,9 @@ class Order extends Model
         'shipping_state', 'shipping_postal_code', 'carrier', 'tracking_number', 'tracking_url',
         'required_date', 'notes', 'privacy_accepted_at', 'privacy_version',
     ];
+
+    // No es columna: salta las reglas en cambios automáticos
+    protected bool $systemTransition = false;
 
     protected $attributes = [
         'origin' => 'web',
@@ -70,6 +74,15 @@ class Order extends Model
             // Sin tipo de cambio en MXN
             if ($order->currency === 'MXN') {
                 $order->exchange_rate = null;
+            }
+
+            // Cambios manuales solo por las transiciones permitidas
+            if ($order->exists && $order->isDirty('status') && ! $order->systemTransition) {
+                $from = OrderStatus::from($order->getRawOriginal('status'));
+
+                if ($error = $order->transitionError($from, $order->status)) {
+                    throw new InvalidOrderTransition($error);
+                }
             }
 
             // Fecha de cada cambio de estado
@@ -127,6 +140,61 @@ class Order extends Model
             ->sum('amount_cents');
     }
 
+    // Cobrado menos reembolsado, en centavos
+    public function netPaidCents(): int
+    {
+        $paid = (int) $this->payments()
+            ->where('status', PaymentStatus::Completado)
+            ->where('type', PaymentType::Pago)
+            ->sum('amount_cents');
+
+        return $paid - $this->refundedCents();
+    }
+
+    public function isFullyPaid(): bool
+    {
+        return $this->total_cents > 0 && $this->netPaidCents() >= $this->total_cents;
+    }
+
+    // Motivo por el que no se permite el cambio, o null
+    public function transitionError(OrderStatus $from, OrderStatus $to, ?string $trackingNumber = null): ?string
+    {
+        if (! $from->canTransitionTo($to)) {
+            return "No se puede pasar de «{$from->getLabel()}» a «{$to->getLabel()}».";
+        }
+
+        if ($to === $from) {
+            return null;
+        }
+
+        if ($to === OrderStatus::AnticipoPagado && $this->netPaidCents() <= 0) {
+            return 'Registra primero el pago del anticipo.';
+        }
+
+        if (in_array($to, [OrderStatus::Pagado, OrderStatus::Enviado], true) && ! $this->isFullyPaid()) {
+            return "Para marcarlo como «{$to->getLabel()}» el pedido debe estar pagado completo.";
+        }
+
+        if ($to === OrderStatus::Enviado && blank($trackingNumber ?? $this->tracking_number)) {
+            return 'Captura el número de guía antes de marcarlo como enviado.';
+        }
+
+        // Fase 11: personalizado además requiere aprobación registrada
+        return null;
+    }
+
+    // Cambios automáticos por pagos o Stripe, fuera de las reglas manuales
+    public function saveAsSystem(): void
+    {
+        $this->systemTransition = true;
+
+        try {
+            $this->save();
+        } finally {
+            $this->systemTransition = false;
+        }
+    }
+
     // Recalcula el desglose desde las partidas
     public function recalculateTotals(): void
     {
@@ -152,20 +220,24 @@ class Order extends Model
         $net = $paid->sum('amount_cents') - $refunded;
 
         $justPaid = false;
+        $unpaid = [OrderStatus::Pendiente, OrderStatus::AnticipoPagado];
 
-        if ($this->status === OrderStatus::Pendiente && $this->total_cents > 0 && $net >= $this->total_cents) {
+        if (in_array($this->status, $unpaid, true) && $this->total_cents > 0 && $net >= $this->total_cents) {
             $this->status = OrderStatus::Pagado;
             $this->paid_at = $paid->max('paid_at') ?? now();
             $justPaid = true;
+        } elseif ($this->status === OrderStatus::Pendiente && $refunded === 0 && $net > 0) {
+            // Pago parcial: anticipo
+            $this->status = OrderStatus::AnticipoPagado;
         } elseif ($refunded > 0 && $net <= 0 && $this->status !== OrderStatus::Cancelado) {
             $this->status = OrderStatus::Reembolsado;
-        } elseif ($this->status === OrderStatus::Pagado && $refunded === 0 && $net < $this->total_cents) {
-            // Pago corregido o borrado: vuelve a pendiente
-            $this->status = OrderStatus::Pendiente;
+        } elseif (in_array($this->status, [OrderStatus::Pagado, OrderStatus::AnticipoPagado], true) && $refunded === 0 && $net < $this->total_cents) {
+            // Pago corregido o borrado
+            $this->status = $net > 0 ? OrderStatus::AnticipoPagado : OrderStatus::Pendiente;
             $this->paid_at = null;
         }
 
-        $this->save();
+        $this->saveAsSystem();
 
         if ($justPaid) {
             $this->sendConfirmation();

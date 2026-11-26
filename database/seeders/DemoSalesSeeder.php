@@ -164,6 +164,7 @@ class DemoSalesSeeder extends Seeder
 
             if (in_array($status, ['enviado', 'entregado', 'entregado_parcial'], true)) {
                 [$carrier, $url] = self::CARRIERS[$n % count(self::CARRIERS)];
+                $order->forceFill(['status' => OrderStatus::EnProduccion])->save();
                 $order->forceFill([
                     'carrier' => $carrier,
                     'tracking_number' => (string) (7000000000 + $n * 104729),

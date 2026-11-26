@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\Scent;
 use App\Models\Size;
+use Closure;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Repeater;
@@ -48,11 +49,22 @@ class OrderForm
                             ->options(OrderOrigin::class)
                             ->default(OrderOrigin::Whatsapp)
                             ->required(),
+                        // Al crear queda pendiente; el pago lo ajusta solo
                         Select::make('status')
                             ->label('Estado')
-                            ->options(OrderStatus::class)
-                            ->default(OrderStatus::Pendiente)
-                            ->required(),
+                            ->visibleOn('edit')
+                            ->options(fn (?Order $record) => self::statusOptions($record))
+                            ->selectablePlaceholder(false)
+                            ->required()
+                            ->rules([
+                                fn (Get $get, ?Order $record): Closure => function (string $attribute, $value, Closure $fail) use ($get, $record) {
+                                    $to = OrderStatus::tryFrom((string) $value);
+
+                                    if ($record && $to && ($error = $record->transitionError($record->status, $to, $get('tracking_number')))) {
+                                        $fail($error);
+                                    }
+                                },
+                            ]),
                         Select::make('currency')
                             ->label('Moneda')
                             ->options(['MXN' => 'MXN', 'USD' => 'USD'])
@@ -192,6 +204,16 @@ class OrderForm
                 ->label('Precio unitario')
                 ->required(),
         ];
+    }
+
+    // Estado actual y los siguientes permitidos
+    private static function statusOptions(?Order $record): array
+    {
+        $current = $record?->status ?? OrderStatus::Pendiente;
+
+        return collect([$current, ...$current->transitions()])
+            ->mapWithKeys(fn (OrderStatus $status) => [$status->value => $status->getLabel()])
+            ->all();
     }
 
     private static function moneyEntry(string $name, string $label): TextEntry
