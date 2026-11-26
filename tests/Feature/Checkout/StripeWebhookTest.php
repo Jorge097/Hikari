@@ -5,6 +5,7 @@ namespace Tests\Feature\Checkout;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Enums\PaymentType;
 use App\Mail\OrderConfirmation;
 use App\Models\Order;
 use App\Services\Payments\PaymentGateway;
@@ -190,5 +191,79 @@ class StripeWebhookTest extends TestCase
         $this->order->refresh()->sendConfirmation();
 
         Mail::assertQueuedCount(1);
+    }
+
+    // Objeto refund como lo manda Stripe
+    private function refund(array $overrides = []): array
+    {
+        return array_merge([
+            'id' => 're_test_1',
+            'object' => 'refund',
+            'amount' => $this->order->total_cents,
+            'currency' => 'mxn',
+            'payment_intent' => 'pi_test_1',
+            'status' => 'succeeded',
+            'reason' => 'requested_by_customer',
+            'created' => strtotime('2026-11-20 12:00:00 UTC'),
+        ], $overrides);
+    }
+
+    public function test_reembolso_total_desde_stripe_llega_al_panel(): void
+    {
+        $this->sendEvent('checkout.session.completed', [], 'evt_pay');
+
+        $this->sendEvent('refund.created', $this->refund(), 'evt_r1')->assertOk();
+
+        $this->order->refresh();
+        $refund = $this->order->payments->firstWhere('type', PaymentType::Reembolso);
+
+        $this->assertSame(OrderStatus::Reembolsado, $this->order->status);
+        $this->assertSame(PaymentStatus::Completado, $refund->status);
+        $this->assertSame($this->order->total_cents, $refund->amount_cents);
+        $this->assertSame('re_test_1', $refund->reference);
+        $this->assertSame(PaymentMethod::Tarjeta, $refund->method);
+        $this->assertSame('2026-11-20', $refund->paid_at->toDateString());
+
+        // El mismo reembolso en otro evento no se duplica
+        $this->sendEvent('refund.updated', $this->refund(), 'evt_r2')->assertOk();
+        $this->assertSame(1, $this->order->payments()->where('type', 'reembolso')->count());
+    }
+
+    public function test_reembolso_parcial_pendiente_y_luego_confirmado(): void
+    {
+        $this->sendEvent('checkout.session.completed', [], 'evt_pay');
+
+        $this->sendEvent('refund.created', $this->refund(['amount' => 29000, 'status' => 'pending']), 'evt_r1');
+        $refund = $this->order->payments()->where('type', 'reembolso')->sole();
+        $this->assertSame(PaymentStatus::Pendiente, $refund->status);
+        $this->assertSame(0, $this->order->refresh()->refundedCents());
+
+        $this->sendEvent('refund.updated', $this->refund(['amount' => 29000]), 'evt_r2');
+        $this->assertSame(PaymentStatus::Completado, $refund->refresh()->status);
+        $this->assertSame(29000, $this->order->refresh()->refundedCents());
+        $this->assertSame(OrderStatus::Pagado, $this->order->status);
+
+        // Evento atrasado "pending" no lo regresa
+        $this->sendEvent('refund.updated', $this->refund(['amount' => 29000, 'status' => 'pending']), 'evt_r3');
+        $this->assertSame(PaymentStatus::Completado, $refund->refresh()->status);
+    }
+
+    public function test_reembolso_fallido_no_cuenta(): void
+    {
+        $this->sendEvent('checkout.session.completed', [], 'evt_pay');
+        $this->sendEvent('refund.created', $this->refund(), 'evt_r1');
+        $this->assertSame(OrderStatus::Reembolsado, $this->order->refresh()->status);
+
+        $this->sendEvent('refund.failed', $this->refund(['status' => 'failed']), 'evt_r2');
+
+        $this->assertSame(PaymentStatus::Fallido, $this->order->payments()->where('type', 'reembolso')->sole()->status);
+        $this->assertSame(0, $this->order->refresh()->refundedCents());
+    }
+
+    public function test_reembolso_de_pago_desconocido_se_ignora(): void
+    {
+        $this->sendEvent('refund.created', $this->refund(['payment_intent' => 'pi_otro']))->assertOk();
+
+        $this->assertSame(0, $this->order->payments()->where('type', 'reembolso')->count());
     }
 }

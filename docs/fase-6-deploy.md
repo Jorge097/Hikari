@@ -102,10 +102,11 @@ Genera `dist\hikari-<commit>.zip` desde el último commit, con `vendor` sin depe
    - `checkout.session.async_payment_succeeded`
    - `checkout.session.async_payment_failed`
    - `checkout.session.expired`
+   - `refund.created`, `refund.updated` y `refund.failed` (reembolsos hechos en Stripe llegan al panel)
 
    Copiar su `whsec_…` al `.env` y correr `php artisan config:cache`.
 8. `php artisan up`.
-9. Compra real pequeña (por ejemplo, $10 MXN con un producto temporal o una vela barata), confirmar pedido, correo y panel, y **reembolsarla desde Stripe**.
+9. Compra real pequeña (por ejemplo, $10 MXN con un producto temporal o una vela barata), confirmar pedido, correo y panel, y **reembolsarla desde Stripe**: el pedido debe quedar «Reembolsado» en el panel.
 
 ### Rollback (si algo sale mal)
 

@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Enums\PaymentType;
 use App\Models\Payment;
 use App\Services\Payments\PaymentGateway;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Stripe\Exception\SignatureVerificationException;
@@ -50,6 +52,13 @@ class StripeWebhookController extends Controller
 
     private function handle(string $type, object $session): void
     {
+        // Reembolsos hechos en Stripe (también desde su panel)
+        if (in_array($type, ['refund.created', 'refund.updated', 'refund.failed'], true)) {
+            $this->syncRefund($session);
+
+            return;
+        }
+
         if (! str_starts_with($type, 'checkout.session.')) {
             return;
         }
@@ -134,6 +143,55 @@ class StripeWebhookController extends Controller
         if ($cancelOrder && $payment->order->status === OrderStatus::Pendiente) {
             $payment->order->update(['status' => OrderStatus::Cancelado]);
         }
+    }
+
+    // Un reembolso local por cada re_…; Stripe confirma con status succeeded
+    private function syncRefund(object $refund): void
+    {
+        $original = Payment::with('order')
+            ->where('provider', 'stripe')
+            ->where('type', PaymentType::Pago)
+            ->where('stripe_payment_intent_id', $refund->payment_intent ?? null)
+            ->first();
+
+        if (! $original) {
+            Log::warning('Stripe: reembolso sin pago local', ['refund' => $refund->id ?? null]);
+
+            return;
+        }
+
+        $status = match ($refund->status ?? null) {
+            'succeeded' => PaymentStatus::Completado,
+            'failed', 'canceled' => PaymentStatus::Fallido,
+            default => PaymentStatus::Pendiente,
+        };
+
+        $local = $original->order->payments()
+            ->where('provider', 'stripe')
+            ->where('reference', $refund->id)
+            ->lockForUpdate()
+            ->first();
+
+        // Un evento atrasado no regresa un reembolso ya resuelto a pendiente
+        if ($local && $status === PaymentStatus::Pendiente && $local->status !== PaymentStatus::Pendiente) {
+            return;
+        }
+
+        ($local ?? $original->order->payments()->make())->fill([
+            'type' => PaymentType::Reembolso,
+            'provider' => 'stripe',
+            'method' => $original->method,
+            'status' => $status,
+            'amount_cents' => (int) $refund->amount,
+            'currency' => strtoupper((string) ($refund->currency ?? 'mxn')),
+            'reference' => $refund->id,
+            'stripe_payment_intent_id' => $refund->payment_intent,
+            // Fecha en que se hizo el reembolso en Stripe
+            'paid_at' => $status === PaymentStatus::Completado
+                ? ($local?->paid_at ?? (isset($refund->created) ? Carbon::createFromTimestamp($refund->created, config('app.timezone')) : now()))
+                : null,
+            'notes' => trim('Reembolso hecho en Stripe '.($refund->reason ?? '')),
+        ])->save();
     }
 
     private function method(?string $paymentIntentId): ?PaymentMethod

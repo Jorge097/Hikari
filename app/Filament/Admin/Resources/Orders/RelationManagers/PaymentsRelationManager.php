@@ -41,6 +41,7 @@ class PaymentsRelationManager extends RelationManager
                     ->label('Tipo')
                     ->options(PaymentType::class)
                     ->default(PaymentType::Pago)
+                    ->helperText('Los reembolsos hechos en Stripe se registran solos; no los captures aquí.')
                     ->required(),
                 Select::make('method')
                     ->label('Método')
