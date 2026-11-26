@@ -20,7 +20,8 @@ class CheckoutController extends Controller
     public function show(): Response
     {
         return Inertia::render('Checkout', [
-            'shippingNationalCents' => config('hikari.shipping_national_cents'),
+            'shippingNationalCents' => (int) config('hikari.shipping_national_cents'),
+            'nationalShippingAvailable' => CheckoutRequest::nationalShippingAvailable(),
             'onlinePaymentsEnabled' => $this->stripeConfigured(),
         ]);
     }

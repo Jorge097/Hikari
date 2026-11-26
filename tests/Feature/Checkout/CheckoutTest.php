@@ -96,6 +96,23 @@ class CheckoutTest extends TestCase
         $this->assertSame(138000, $order->total_cents);
     }
 
+    public function test_envio_nacional_sin_tarifa_no_se_cobra_en_linea(): void
+    {
+        config(['hikari.shipping_national_cents' => 0]);
+
+        $this->post('/checkout', $this->checkoutData([
+            'delivery' => 'nacional',
+            'shipping_address' => 'Av. Juárez 100, Centro',
+            'shipping_city' => 'Torreón',
+            'shipping_state' => 'Coahuila',
+            'shipping_postal_code' => '27000',
+        ]))->assertSessionHasErrors('delivery');
+
+        $this->assertSame(0, Order::count());
+
+        $this->get('/checkout')->assertInertia(fn ($page) => $page->where('nationalShippingAvailable', false));
+    }
+
     public function test_rechaza_aroma_inactivo_y_tamano_invalido(): void
     {
         $data = $this->checkoutData();

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
 import InputError from '@/Components/InputError';
@@ -18,7 +18,8 @@ function Field({ label, error, children }) {
     );
 }
 
-export default function Checkout({ auth, shippingNationalCents, onlinePaymentsEnabled }) {
+export default function Checkout({ auth, shippingNationalCents, nationalShippingAvailable, onlinePaymentsEnabled }) {
+    const { whatsapp } = usePage().props;
     const { cart, cartTotal } = useCart();
 
     const { data, setData, post, processing, errors, transform } = useForm({
@@ -95,16 +96,25 @@ export default function Checkout({ auth, shippingNationalCents, onlinePaymentsEn
                                     <h2 className="font-bold text-lg">Entrega</h2>
                                     <div className="grid gap-3 sm:grid-cols-2">
                                         {[
-                                            ['local', 'Entrega local / recoger', 'Coordinamos por WhatsApp'],
-                                            ['nacional', 'Envío nacional', shippingNationalCents > 0 ? `$${(shippingNationalCents / 100).toFixed(2)}` : 'Costo por confirmar'],
-                                        ].map(([value, title, hint]) => (
-                                            <label key={value} className={`cursor-pointer rounded-2xl border p-4 ${data.delivery === value ? 'border-neutral-900 bg-neutral-50' : 'border-gray-200'}`}>
-                                                <input type="radio" name="delivery" value={value} checked={data.delivery === value} onChange={() => setData('delivery', value)} className="mr-2" />
+                                            ['local', 'Entrega local / recoger', 'Coordinamos por WhatsApp', true],
+                                            ['nacional', 'Envío nacional', nationalShippingAvailable ? `$${(shippingNationalCents / 100).toFixed(2)}` : 'Por ahora se cotiza por WhatsApp', nationalShippingAvailable],
+                                        ].map(([value, title, hint, enabled]) => (
+                                            <label key={value} className={`rounded-2xl border p-4 ${enabled ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'} ${data.delivery === value ? 'border-neutral-900 bg-neutral-50' : 'border-gray-200'}`}>
+                                                <input type="radio" name="delivery" value={value} checked={data.delivery === value} disabled={!enabled} onChange={() => setData('delivery', value)} className="mr-2" />
                                                 <span className="font-bold">{title}</span>
                                                 <span className="block text-xs text-gray-500 mt-1 ml-6">{hint}</span>
                                             </label>
                                         ))}
                                     </div>
+                                    <InputError message={errors.delivery} />
+                                    {!nationalShippingAvailable && whatsapp && (
+                                        <p className="text-sm text-gray-600">
+                                            ¿Envío fuera de La Laguna?{' '}
+                                            <a href={`${whatsapp.url}?text=${encodeURIComponent('Hola, quiero cotizar un envío nacional')}`} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2 hover:text-green-700">
+                                                Cotízalo por WhatsApp
+                                            </a>.
+                                        </p>
+                                    )}
 
                                     {national && (
                                         <div className="space-y-4">
