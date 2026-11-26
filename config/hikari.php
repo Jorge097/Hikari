@@ -22,7 +22,13 @@ return [
         'responsible' => env('HIKARI_PRIVACY_RESPONSIBLE'),
         'address' => env('HIKARI_PRIVACY_ADDRESS'),
         'email' => env('HIKARI_PRIVACY_EMAIL'),
-        'phone' => env('HIKARI_PRIVACY_PHONE', '871 781 1541'),
+        'phone' => env('HIKARI_PRIVACY_PHONE', env('HIKARI_WHATSAPP_SALES')),
+    ],
+
+    // Teléfonos: ventas (público) y alertas internas no se mezclan
+    'whatsapp' => [
+        'sales' => env('HIKARI_WHATSAPP_SALES'),
+        'alert_to' => array_filter(array_map('trim', explode(',', (string) env('HIKARI_WHATSAPP_ALERT_TO', '')))),
     ],
 
     // Cambiarla al editar términos o políticas

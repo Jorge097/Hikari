@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Product;
+use App\Support\MexicanPhone;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -43,6 +44,12 @@ class HandleInertiaRequests extends Middleware
                 'responsible' => config('hikari.privacy.responsible'),
                 'email' => config('hikari.privacy.email'),
             ],
+            // Número de ventas para el botón de WhatsApp (null si falta en .env)
+            'whatsapp' => function () {
+                $phone = MexicanPhone::parse(config('hikari.whatsapp.sales'));
+
+                return $phone ? ['display' => $phone->display(), 'url' => $phone->whatsappUrl()] : null;
+            },
             'all_products' => Product::where('is_active', true)->select('id', 'name', 'slug', 'image')->get(),
         ];
     }

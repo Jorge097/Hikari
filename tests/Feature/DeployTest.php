@@ -43,6 +43,7 @@ class DeployTest extends TestCase
             'mail.from.address' => 'pedidos@hikaricandlesandco.com',
             'hikari.report_emails' => ['charlotte@hikaricandlesandco.com'],
             'hikari.privacy.responsible' => 'Responsable',
+            'hikari.whatsapp.sales' => '871 781 1541',
             'hikari.privacy.address' => 'Domicilio',
             'hikari.privacy.email' => 'privacidad@hikaricandlesandco.com',
         ]);

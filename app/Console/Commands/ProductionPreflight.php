@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Support\MexicanPhone;
 use Illuminate\Console\Command;
 use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Support\Facades\DB;
@@ -75,6 +76,8 @@ class ProductionPreflight extends Command
             'Responsable, domicilio y correo del aviso de privacidad',
             filled(config('hikari.privacy.responsible')) && filled(config('hikari.privacy.address')) && filled(config('hikari.privacy.email')),
         );
+
+        $this->check('WhatsApp de ventas (HIKARI_WHATSAPP_SALES)', MexicanPhone::parse(config('hikari.whatsapp.sales')) !== null);
 
         // Facturación
         $this->check('Credenciales de Facturama', filled(config('services.facturama.user')) && filled(config('services.facturama.password')), 'warn');
