@@ -78,6 +78,7 @@ class InvoiceServiceTest extends TestCase
 
     public function test_timbra_guarda_archivos_y_envia_correo(): void
     {
+        config(['hikari.billing_email' => 'facturas@example.com']);
         $invoice = $this->service->request($this->paidOrder(), $this->fiscalData());
 
         $this->service->stamp($invoice);
@@ -88,7 +89,7 @@ class InvoiceServiceTest extends TestCase
         $this->assertSame('fake-1', $invoice->provider_id);
         Storage::disk('local')->assertExists($invoice->xml_path);
         Storage::disk('local')->assertExists($invoice->pdf_path);
-        Mail::assertQueued(InvoiceIssued::class, fn ($mail) => $mail->hasTo('ana@example.com'));
+        Mail::assertQueued(InvoiceIssued::class, fn ($mail) => $mail->hasTo('ana@example.com') && $mail->hasReplyTo('facturas@example.com'));
 
         $cfdi = $this->pac->stamped[0];
         $this->assertSame('I', $cfdi['CfdiType']);

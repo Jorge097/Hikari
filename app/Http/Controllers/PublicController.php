@@ -199,6 +199,7 @@ class PublicController extends Controller
                 'address' => $privacy['address'],
                 'email' => $privacy['email'],
                 'phone' => $privacy['phone'],
+                'billing' => config('hikari.billing_email'),
             ],
             'productionDays' => config('hikari.production_days'),
             'shippingNationalCents' => (int) config('hikari.shipping_national_cents'),

@@ -107,6 +107,11 @@ export default function TerminosCondiciones({ version, contact, productionDays }
                     <Link href={route('invoice.request')} className={linkClass}>Solicitar factura</Link>{' '}
                     con el folio de tu pedido. Te recomendamos pedirla dentro del mismo mes de tu compra, conforme a las reglas del SAT.
                 </p>
+                {contact.billing && (
+                    <p>
+                        Dudas sobre tu factura: <MailLink email={contact.billing} />.
+                    </p>
+                )}
             </LegalSection>
 
             <LegalSection id="cuidados" n={8} title="Uso seguro de las velas">

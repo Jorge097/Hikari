@@ -16,6 +16,7 @@ class LegalPagesTest extends TestCase
             'hikari.privacy.responsible' => 'Charlotte Ejemplo',
             'hikari.privacy.email' => 'hola@example.com',
             'hikari.shipping_national_cents' => 15000,
+            'hikari.billing_email' => 'facturas@example.com',
         ]);
 
         $this->get('/terminos-y-condiciones')->assertOk()->assertInertia(fn (Assert $page) => $page
@@ -23,6 +24,7 @@ class LegalPagesTest extends TestCase
             ->where('version', config('hikari.terms_version'))
             ->where('contact.responsible', 'Charlotte Ejemplo')
             ->where('contact.email', 'hola@example.com')
+            ->where('contact.billing', 'facturas@example.com')
             ->where('shippingNationalCents', 15000));
     }
 
