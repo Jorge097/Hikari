@@ -29,3 +29,6 @@ Thumbs.db
 *.pfx
 *.pem
 /dist
+
+# Base SQLite suelta creada por error (no versionar)
+/laravel
