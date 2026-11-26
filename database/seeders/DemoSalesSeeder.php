@@ -103,7 +103,11 @@ class DemoSalesSeeder extends Seeder
                 'cfdi_use' => 'G03',
             ]));
 
-            foreach (self::ORDERS as $n => [$daysAgo, $status, $paidWith, $shipping, $invoice]) {
+            // Del más antiguo al más reciente: HK-001 es el primero en el tiempo
+            $orders = self::ORDERS;
+            uksort($orders, fn ($a, $b) => [self::ORDERS[$b][0], $a] <=> [self::ORDERS[$a][0], $b]);
+
+            foreach ($orders as $n => [$daysAgo, $status, $paidWith, $shipping, $invoice]) {
                 $this->createOrder($n, $customers[$n % $customers->count()], $products, $daysAgo, $status, $paidWith, $shipping, $invoice);
             }
         });
