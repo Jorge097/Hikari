@@ -122,7 +122,7 @@ class QuickSaleService
             'by_method' => $payments->groupBy(fn ($p) => $p->method->getLabel())
                 ->map(fn ($group) => ['count' => $group->count(), 'cents' => (int) $group->sum('amount_cents')])
                 ->sortKeys(),
-            'items' => $lines->groupBy(fn ($line) => implode(' · ', array_filter([$line->product_name, $line->scent, $line->size])))
+            'items' => $lines->groupBy(fn ($line) => implode(' · ', array_filter([$line->product_name, $line->scent, $line->size, $line->option])))
                 ->map(fn ($group) => ['quantity' => (int) $group->sum('quantity'), 'cents' => (int) $group->sum('total_cents')])
                 ->sortByDesc('quantity'),
         ];

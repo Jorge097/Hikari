@@ -6,7 +6,6 @@ use App\Enums\OrderOrigin;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
-use App\Models\Scent;
 use App\Models\Size;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -51,24 +50,24 @@ class CheckoutService
     // Partidas con precios del catálogo; también la usa la venta rápida
     public function resolveItems(array $input): array
     {
-        $products = Product::with('category')
+        $products = Product::with(['category', 'scents'])
             ->whereIn('id', collect($input)->pluck('product_id'))
             ->where('is_active', true)
             ->whereHas('category', fn ($q) => $q->where('is_active', true))
             ->get()
             ->keyBy('id');
 
-        $scents = Scent::where('is_active', true)->pluck('name');
         $sizes = Size::pluck('name');
 
-        return collect($input)->map(function ($item, $i) use ($products, $scents, $sizes) {
+        return collect($input)->map(function ($item, $i) use ($products, $sizes) {
             $product = $products->get($item['product_id']);
 
             if (! $product) {
                 $this->fail("items.$i.product_id", 'Un producto ya no está disponible. Quítalo del carrito.');
             }
 
-            if (! $scents->contains($item['scent'])) {
+            // Aromas del producto (o todos los activos)
+            if (! $product->availableScents()->contains($item['scent'])) {
                 $this->fail("items.$i.scent", "El aroma de {$product->name} ya no está disponible.");
             }
 
@@ -79,11 +78,19 @@ class CheckoutService
                 $this->fail("items.$i.size", "Elige un tamaño válido para {$product->name}.");
             }
 
+            // Color o etiqueta, si el producto la tiene
+            $option = $product->hasOption() ? ($item['option'] ?? null) : null;
+
+            if ($product->hasOption() && ! in_array($option, $product->optionValues(), true)) {
+                $this->fail("items.$i.option", 'Elige '.mb_strtolower($product->option_label)." para {$product->name}.");
+            }
+
             return [
                 'product_id' => $product->id,
                 'product_name' => $product->name,
                 'scent' => $item['scent'],
                 'size' => $size,
+                'option' => $option,
                 'quantity' => (int) $item['quantity'],
                 'unit_price_cents' => $product->unitPriceCents($size),
             ];

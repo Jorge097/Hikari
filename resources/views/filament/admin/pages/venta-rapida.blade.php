@@ -190,7 +190,7 @@
                                 <div class="vr-line" wire:key="c-{{ md5($key) }}">
                                     <div>
                                         <strong>{{ $line['name'] }}</strong>
-                                        <div class="vr-mute">{{ implode(' · ', array_filter([$line['scent'], $line['size']])) }}</div>
+                                        <div class="vr-mute">{{ implode(' · ', array_filter([$line['scent'], $line['size'], $line['option'] ?? null])) }}</div>
                                         <div class="vr-mute">{{ $money($line['unit_cents']) }} c/u</div>
                                     </div>
                                     <div style="display:grid;justify-items:end;gap:.25rem">
@@ -281,7 +281,19 @@
                             @error('pickScent') <p class="vr-danger" style="margin-top:.4rem">{{ $message }}</p> @enderror
                         </div>
 
-                        <button type="button" class="vr-charge" wire:click="addToCart" @disabled(! $pickScent)>
+                        @if ($picking->hasOption())
+                            <div>
+                                <p class="vr-mute" style="margin-bottom:.4rem">{{ $picking->option_label }}</p>
+                                <div class="vr-options">
+                                    @foreach ($picking->optionValues() as $value)
+                                        <button type="button" class="vr-option" aria-pressed="{{ $pickOption === $value ? 'true' : 'false' }}" wire:click="$set('pickOption', @js($value))">{{ $value }}</button>
+                                    @endforeach
+                                </div>
+                                @error('pickOption') <p class="vr-danger" style="margin-top:.4rem">{{ $message }}</p> @enderror
+                            </div>
+                        @endif
+
+                        <button type="button" class="vr-charge" wire:click="addToCart" @disabled(! $pickScent || ($picking->hasOption() && ! $pickOption))>
                             Agregar · {{ $money($picking->unitPriceCents($picking->hasSizeOptions() ? $pickSize : $picking->size)) }}
                         </button>
                     </div>

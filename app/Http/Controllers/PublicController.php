@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Product;
-use App\Models\Scent;
 use App\Models\Size;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -66,9 +65,8 @@ class PublicController extends Controller
             ->take(4)
             ->get();
 
-        $scents = Scent::where('is_active', true)
-            ->orderBy('name')
-            ->get(['id', 'name']);
+        // Aromas del producto (o todos) y su opción (color, etiqueta)
+        $scents = $product->availableScents()->map(fn (string $name) => ['id' => $name, 'name' => $name])->values();
 
         $sizes = Size::orderBy('name')
             ->get(['id', 'name', 'extra_price']);
@@ -78,6 +76,7 @@ class PublicController extends Controller
             'relatedProducts' => $relatedProducts,
             'scents' => $scents,
             'sizes' => $sizes,
+            'option' => $product->hasOption() ? ['label' => $product->option_label, 'values' => $product->optionValues()] : null,
         ]);
     }
 

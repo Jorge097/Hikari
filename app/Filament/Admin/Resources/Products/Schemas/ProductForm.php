@@ -4,6 +4,7 @@ namespace App\Filament\Admin\Resources\Products\Schemas;
 
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -39,6 +40,23 @@ class ProductForm
                     ->suffix('MXN'),
                 TextInput::make('size')
                     ->label('Tamaño'),
+                Select::make('scents')
+                    ->relationship('scents', 'name')
+                    ->label('Aromas propios')
+                    ->helperText('Vacío = se ofrecen todos los aromas activos.')
+                    ->multiple()
+                    ->preload()
+                    ->searchable(),
+                TextInput::make('option_label')
+                    ->label('Opción a elegir')
+                    ->placeholder('Color')
+                    ->maxLength(40)
+                    ->requiredWith('option_values'),
+                TagsInput::make('option_values')
+                    ->label('Valores de la opción')
+                    ->placeholder('Blanco, Verde…')
+                    ->requiredWith('option_label')
+                    ->nestedRecursiveRules(['max:100']),
                 Toggle::make('is_active')
                     ->label('Activo')
                     ->helperText('Si está apagado, no aparece en la tienda.')

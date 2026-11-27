@@ -46,6 +46,7 @@ export default function Checkout({ auth, shippingNationalCents, nationalShipping
             product_id: item.id,
             scent: item.selectedScent,
             size: item.selectedSize ?? null,
+            option: item.selectedOption ?? null,
             quantity: item.quantity,
         })),
     }));
@@ -154,7 +155,7 @@ export default function Checkout({ auth, shippingNationalCents, nationalShipping
                                         <li key={item.uniqueId} className="py-2 flex justify-between gap-3">
                                             <span>
                                                 {item.quantity} × {item.name}
-                                                <span className="block text-xs text-gray-500">{[item.selectedScent, item.selectedSize].filter(Boolean).join(' · ')}</span>
+                                                <span className="block text-xs text-gray-500">{[item.selectedScent, item.selectedSize, item.selectedOption].filter(Boolean).join(' · ')}</span>
                                             </span>
                                             <span className="font-medium whitespace-nowrap">${(item.price * item.quantity).toFixed(2)}</span>
                                         </li>

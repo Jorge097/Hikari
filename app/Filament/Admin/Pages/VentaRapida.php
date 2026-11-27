@@ -50,7 +50,9 @@ class VentaRapida extends Page
 
     public ?string $pickSize = null;
 
-    /** @var array<string, array{product_id:int, name:string, scent:string, size:?string, quantity:int, unit_cents:int}> */
+    public ?string $pickOption = null;
+
+    /** @var array<string, array{product_id:int, name:string, scent:string, size:?string, option:?string, quantity:int, unit_cents:int}> */
     public array $cart = [];
 
     public string $method = 'efectivo';
@@ -102,13 +104,14 @@ class VentaRapida extends Page
     #[Computed]
     public function picking(): ?Product
     {
-        return $this->pickingId ? Product::with('category:id,slug')->find($this->pickingId) : null;
+        return $this->pickingId ? Product::with(['category:id,slug', 'scents'])->find($this->pickingId) : null;
     }
 
     #[Computed]
     public function scents(): Collection
     {
-        return Scent::where('is_active', true)->orderBy('name')->pluck('name');
+        // Los del producto elegido (si tiene) o todos
+        return $this->picking?->availableScents() ?? Scent::where('is_active', true)->orderBy('name')->pluck('name');
     }
 
     #[Computed]
@@ -189,6 +192,7 @@ class VentaRapida extends Page
     {
         $this->pickingId = $productId;
         $this->pickSize = $this->picking?->hasSizeOptions() ? $this->sizes->first()?->name : null;
+        $this->pickOption = null;
 
         // Conserva el último aroma si sigue activo
         if (! $this->scents->contains($this->pickScent)) {
@@ -215,8 +219,16 @@ class VentaRapida extends Page
             return;
         }
 
+        $option = $product->hasOption() ? $this->pickOption : null;
+
+        if ($product->hasOption() && ! in_array($option, $product->optionValues(), true)) {
+            $this->addError('pickOption', 'Elige '.mb_strtolower($product->option_label).'.');
+
+            return;
+        }
+
         $size = $product->hasSizeOptions() ? $this->pickSize : $product->size;
-        $key = implode('|', [$product->id, $this->pickScent, $size]);
+        $key = implode('|', [$product->id, $this->pickScent, $size, $option]);
 
         if (isset($this->cart[$key])) {
             $this->cart[$key]['quantity']++;
@@ -226,6 +238,7 @@ class VentaRapida extends Page
                 'name' => $product->name,
                 'scent' => $this->pickScent,
                 'size' => $size,
+                'option' => $option,
                 'quantity' => 1,
                 'unit_cents' => $product->unitPriceCents($size),
             ];
@@ -268,6 +281,7 @@ class VentaRapida extends Page
             'product_id' => $line['product_id'],
             'scent' => $line['scent'],
             'size' => $line['size'],
+            'option' => $line['option'] ?? null,
             'quantity' => $line['quantity'],
         ])->values()->all();
 

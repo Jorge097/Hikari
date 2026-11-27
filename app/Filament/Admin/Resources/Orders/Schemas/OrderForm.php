@@ -197,6 +197,9 @@ class OrderForm
                 ->options(fn () => Size::orderBy('name')->pluck('name', 'name'))
                 ->live()
                 ->afterStateUpdated($fillFromCatalog),
+            TextInput::make('option')
+                ->label('Opción')
+                ->maxLength(100),
             TextInput::make('quantity')
                 ->label('Cantidad')
                 ->numeric()

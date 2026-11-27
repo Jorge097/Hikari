@@ -33,6 +33,7 @@ class CheckoutRequest extends FormRequest
             'items.*.product_id' => ['required', 'integer'],
             'items.*.scent' => ['required', 'string', 'max:100'],
             'items.*.size' => ['nullable', 'string', 'max:100'],
+            'items.*.option' => ['nullable', 'string', 'max:100'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:999'],
         ];
     }

@@ -5,7 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 class Product extends Model
 {
@@ -20,6 +22,8 @@ class Product extends Model
         'tracks_stock',
         'aroma',
         'size',
+        'option_label',
+        'option_values',
         'presentation',
         'is_seasonal',
         'is_active',
@@ -31,6 +35,7 @@ class Product extends Model
         'is_seasonal' => 'boolean',
         'is_active' => 'boolean',
         'tracks_stock' => 'boolean',
+        'option_values' => 'array',
     ];
 
     protected $attributes = [
@@ -116,6 +121,31 @@ class Product extends Model
             : 0;
 
         return (int) round(((float) $this->price + $extra) * 100);
+    }
+
+    // Aromas propios del producto (p. ej. una colección); vacío = todos los activos
+    public function scents(): BelongsToMany
+    {
+        return $this->belongsToMany(Scent::class)->withTimestamps();
+    }
+
+    /** @return Collection<int, string> */
+    public function availableScents(): Collection
+    {
+        $own = $this->scents->where('is_active', true)->sortBy('name')->pluck('name')->values();
+
+        return $own->isNotEmpty() ? $own : Scent::where('is_active', true)->orderBy('name')->pluck('name');
+    }
+
+    // Opción a elegir (color, etiqueta) si el producto la tiene
+    public function optionValues(): array
+    {
+        return array_values(array_filter(array_map('trim', (array) $this->option_values), 'strlen'));
+    }
+
+    public function hasOption(): bool
+    {
+        return filled($this->option_label) && $this->optionValues() !== [];
     }
 
     public function category()

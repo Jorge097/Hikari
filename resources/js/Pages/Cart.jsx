@@ -45,6 +45,7 @@ export default function Cart({ auth }) {
                                                 <p className="text-xs text-gray-500">Cantidad: {item.quantity}</p>
                                                 <p className="text-xs text-gray-500">Aroma: {item.selectedScent}</p>
                                                 <p className="text-xs text-gray-500">Tamaño: {item.selectedSize || 'Estándar'}</p>
+                                                {item.selectedOption && <p className="text-xs text-gray-500">Opción: {item.selectedOption}</p>}
                                             </div>
                                         </div>
 
