@@ -236,7 +236,9 @@ class OrderForm
     {
         $current = $record?->status ?? OrderStatus::Pendiente;
 
-        return collect([$current, ...$current->transitions()])
+        $next = $record ? $record->allowedTransitions() : $current->transitions();
+
+        return collect([$current, ...$next])
             ->mapWithKeys(fn (OrderStatus $status) => [$status->value => $status->getLabel()])
             ->all();
     }

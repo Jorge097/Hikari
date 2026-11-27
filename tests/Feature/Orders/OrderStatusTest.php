@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Orders;
 
+use App\Enums\OrderOrigin;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
@@ -123,5 +124,45 @@ class OrderStatusTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertSame(OrderStatus::Enviado, $order->refresh()->status);
+    }
+
+    public function test_whatsapp_se_entrega_y_se_cobra_despues(): void
+    {
+        $order = $this->order();
+        $order->update(['origin' => OrderOrigin::Whatsapp]);
+
+        $order->update(['status' => OrderStatus::Entregado]);
+        $this->assertSame(OrderStatus::Entregado, $order->refresh()->status);
+        $this->assertNull($order->paid_at);
+        $this->assertSame(60000, $order->balanceCents());
+        $this->assertTrue(Order::toCollect()->whereKey($order->id)->exists());
+
+        // Abono y luego liquidación: sigue entregado y entra al reporte
+        $order->payments()->create(['method' => PaymentMethod::Efectivo, 'status' => PaymentStatus::Completado, 'amount_cents' => 20000]);
+        $this->assertNull($order->refresh()->paid_at);
+        $this->assertSame(40000, $order->balanceCents());
+
+        $order->payments()->create(['method' => PaymentMethod::Transferencia, 'status' => PaymentStatus::Completado, 'amount_cents' => 40000]);
+        $order->refresh();
+        $this->assertSame(OrderStatus::Entregado, $order->status);
+        $this->assertNotNull($order->paid_at);
+        $this->assertFalse(Order::toCollect()->whereKey($order->id)->exists());
+    }
+
+    public function test_pedido_web_no_se_entrega_sin_pago(): void
+    {
+        $order = $this->order();
+
+        $this->assertNotContains(OrderStatus::Entregado, $order->allowedTransitions());
+        $this->expectException(InvalidOrderTransition::class);
+        $order->update(['status' => OrderStatus::Entregado]);
+    }
+
+    public function test_whatsapp_no_se_envia_por_paqueteria_sin_pago(): void
+    {
+        $order = $this->order();
+        $order->update(['origin' => OrderOrigin::Whatsapp, 'status' => OrderStatus::EnProduccion]);
+
+        $this->assertNotNull($order->transitionError(OrderStatus::EnProduccion, OrderStatus::Enviado, '7000000001'));
     }
 }

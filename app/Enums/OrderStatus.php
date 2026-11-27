@@ -51,6 +51,16 @@ enum OrderStatus: string implements HasColor, HasLabel
         };
     }
 
+    // Pedidos de WhatsApp: se pueden entregar y cobrar después ("por cobrar")
+    public function creditTransitions(): array
+    {
+        return match ($this) {
+            self::Pendiente => [self::EnProduccion, self::ListoParaRecoger, self::Entregado],
+            self::AnticipoPagado => [self::ListoParaRecoger, self::Entregado],
+            default => [],
+        };
+    }
+
     public function canTransitionTo(self $to): bool
     {
         return $to === $this || in_array($to, $this->transitions(), true);

@@ -12,6 +12,7 @@ use App\Exceptions\InvalidOrderTransition;
 use App\Mail\OrderConfirmation;
 use App\Services\FolioGenerator;
 use App\Services\OrderTotals;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -168,10 +169,33 @@ class Order extends Model
         return $this->total_cents > 0 && $this->netPaidCents() >= $this->total_cents;
     }
 
+    // Lo que falta por cobrar (entregas a crédito por WhatsApp)
+    public function balanceCents(): int
+    {
+        return max(0, $this->total_cents - $this->netPaidCents());
+    }
+
+    // Entregados o en camino sin pago completo
+    public function scopeToCollect(Builder $query): Builder
+    {
+        return $query->whereNull('paid_at')
+            ->whereIn('status', [OrderStatus::EnProduccion, OrderStatus::ListoParaRecoger, OrderStatus::Entregado]);
+    }
+
+    /** @return list<OrderStatus> Cambios manuales permitidos desde el estado actual */
+    public function allowedTransitions(): array
+    {
+        $credit = $this->origin === OrderOrigin::Whatsapp ? $this->status->creditTransitions() : [];
+
+        return array_values(array_unique([...$this->status->transitions(), ...$credit], SORT_REGULAR));
+    }
+
     // Motivo por el que no se permite el cambio, o null
     public function transitionError(OrderStatus $from, OrderStatus $to, ?string $trackingNumber = null): ?string
     {
-        if (! $from->canTransitionTo($to)) {
+        $credit = $this->origin === OrderOrigin::Whatsapp && in_array($to, $from->creditTransitions(), true);
+
+        if (! $from->canTransitionTo($to) && ! $credit) {
             return "No se puede pasar de «{$from->getLabel()}» a «{$to->getLabel()}».";
         }
 
@@ -247,6 +271,9 @@ class Order extends Model
             // Pago corregido o borrado
             $this->status = $net > 0 ? OrderStatus::AnticipoPagado : OrderStatus::Pendiente;
             $this->paid_at = null;
+        } elseif (! $this->paid_at && ! $this->status->isClosed() && $this->total_cents > 0 && $net >= $this->total_cents) {
+            // Entrega a crédito ya liquidada: entra al reporte del mes en que se cobró
+            $this->paid_at = $paid->max('paid_at') ?? now();
         }
 
         $this->saveAsSystem();

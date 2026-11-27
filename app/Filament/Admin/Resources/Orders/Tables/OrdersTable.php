@@ -8,6 +8,7 @@ use App\Filament\Admin\Support\SalesFilters;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
@@ -55,6 +56,10 @@ class OrdersTable
                 SelectFilter::make('origin')
                     ->label('Origen')
                     ->options(OrderOrigin::class),
+                Filter::make('to_collect')
+                    ->label('Por cobrar (entregados sin pago completo)')
+                    ->toggle()
+                    ->query(fn ($query) => $query->toCollect()),
             ])
             ->recordActions([
                 ViewAction::make()->hidden(fn ($record) => auth()->user()->can('update', $record)),

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Widgets;
 
+use App\Models\Order;
 use App\Services\Reports\DashboardMetrics;
 use Filament\Widgets\Concerns\InteractsWithPageFilters;
 use Filament\Widgets\StatsOverviewWidget;
@@ -21,6 +22,7 @@ class SalesOverview extends StatsOverviewWidget
         $summary = $metrics->summary();
         $series = $metrics->series();
         $money = fn (int $cents) => '$'.number_format($cents / 100, 2);
+        $toCollect = Order::toCollect()->get();
 
         return [
             Stat::make('Ventas', $money($summary['gross']))
@@ -39,11 +41,15 @@ class SalesOverview extends StatsOverviewWidget
                 ->description('Ticket promedio '.$money($summary['average'])),
             Stat::make('Reembolsos', $money($summary['refunds']))
                 ->color($summary['refunds'] ? 'warning' : 'gray'),
+            // Entregas a crédito (WhatsApp); no depende del periodo
+            Stat::make('Por cobrar', $money($toCollect->sum(fn (Order $order) => $order->balanceCents())))
+                ->description($toCollect->count().' pedidos entregados o en proceso sin pago completo')
+                ->color($toCollect->isEmpty() ? 'gray' : 'warning'),
         ];
     }
 
     protected function getColumns(): int
     {
-        return 5;
+        return 3;
     }
 }
