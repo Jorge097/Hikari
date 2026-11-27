@@ -8,8 +8,12 @@ return [
     // true: los precios del catálogo ya incluyen IVA
     'prices_include_tax' => (bool) env('HIKARI_PRICES_INCLUDE_TAX', true),
 
-    // Envío nacional en centavos (0 = sin cargo); pendiente de confirmar con Charlotte
+    // Tarifas de envío en centavos (0 = se cotiza por WhatsApp, no se cobra en línea)
     'shipping_national_cents' => (int) env('HIKARI_SHIPPING_NATIONAL_CENTS', 0),
+    'shipping_local_cents' => (int) env('HIKARI_SHIPPING_LOCAL_CENTS', 0),
+
+    // Envío gratis desde este subtotal (0 = nunca)
+    'free_shipping_from_cents' => (int) env('HIKARI_FREE_SHIPPING_FROM_CENTS', 250000),
 
     // Destinatarios del reporte mensual (separados por coma)
     'report_emails' => array_filter(array_map('trim', explode(',', (string) env('HIKARI_REPORT_EMAILS', '')))),

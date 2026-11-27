@@ -18,7 +18,16 @@ function Field({ label, error, children }) {
     );
 }
 
-export default function Checkout({ auth, shippingNationalCents, nationalShippingAvailable, onlinePaymentsEnabled }) {
+const money = (cents) => `$${(cents / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+// Igual que DeliveryMethod::shippingCents: null = se cotiza por WhatsApp
+function shippingFor(method, subtotalCents, rates, freeFrom) {
+    if (method === 'recoger') return 0;
+    if (freeFrom > 0 && subtotalCents >= freeFrom) return 0;
+    return rates[method] > 0 ? rates[method] : null;
+}
+
+export default function Checkout({ auth, shippingRates, freeShippingFromCents, branches, onlinePaymentsEnabled }) {
     const { whatsapp } = usePage().props;
     const { cart, cartTotal } = useCart();
 
@@ -26,7 +35,8 @@ export default function Checkout({ auth, shippingNationalCents, nationalShipping
         name: '',
         email: '',
         phone: '',
-        delivery: 'local',
+        delivery: 'recoger',
+        pickup_branch_id: branches.length === 1 ? branches[0].id : '',
         shipping_address: '',
         shipping_city: '',
         shipping_state: '',
@@ -36,8 +46,26 @@ export default function Checkout({ auth, shippingNationalCents, nationalShipping
         privacy_accepted: false,
     });
 
+    const subtotalCents = Math.round(cartTotal * 100);
+    const quote = (method) => shippingFor(method, subtotalCents, shippingRates, freeShippingFromCents);
+    const shippingCents = quote(data.delivery) ?? 0;
+    const shipping = shippingCents / 100;
     const national = data.delivery === 'nacional';
-    const shipping = national ? shippingNationalCents / 100 : 0;
+    const needsAddress = data.delivery !== 'recoger';
+    const missingForFree = freeShippingFromCents > 0 ? freeShippingFromCents - subtotalCents : 0;
+
+    const deliveryOptions = [
+        ['recoger', 'Recoger en local', 'Sin costo'],
+        ['domicilio', 'Domicilio en La Laguna', 'Torreón, Gómez Palacio y Lerdo'],
+        ['nacional', 'Envío nacional', 'Resto del país'],
+    ];
+
+    const hintFor = (method, fallback) => {
+        const cents = quote(method);
+        if (cents === null) return 'Se cotiza por WhatsApp';
+        if (cents === 0 && method !== 'recoger') return 'Envío gratis';
+        return method === 'recoger' ? fallback : `${fallback} · ${money(cents)}`;
+    };
 
     // El servidor recalcula precios; aquí solo va qué y cuánto
     transform((form) => ({
@@ -95,43 +123,72 @@ export default function Checkout({ auth, shippingNationalCents, nationalShipping
 
                                 <section className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 space-y-4">
                                     <h2 className="font-bold text-lg">Entrega</h2>
-                                    <div className="grid gap-3 sm:grid-cols-2">
-                                        {[
-                                            ['local', 'Entrega local / recoger', 'Coordinamos por WhatsApp', true],
-                                            ['nacional', 'Envío nacional', nationalShippingAvailable ? `$${(shippingNationalCents / 100).toFixed(2)}` : 'Por ahora se cotiza por WhatsApp', nationalShippingAvailable],
-                                        ].map(([value, title, hint, enabled]) => (
-                                            <label key={value} className={`rounded-2xl border p-4 ${enabled ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'} ${data.delivery === value ? 'border-neutral-900 bg-neutral-50' : 'border-gray-200'}`}>
-                                                <input type="radio" name="delivery" value={value} checked={data.delivery === value} disabled={!enabled} onChange={() => setData('delivery', value)} className="mr-2" />
-                                                <span className="font-bold">{title}</span>
-                                                <span className="block text-xs text-gray-500 mt-1 ml-6">{hint}</span>
-                                            </label>
-                                        ))}
+                                    <div className="grid gap-3 sm:grid-cols-3">
+                                        {deliveryOptions.map(([value, title, fallback]) => {
+                                            const enabled = quote(value) !== null;
+                                            return (
+                                                <label key={value} className={`rounded-2xl border p-4 ${enabled ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'} ${data.delivery === value ? 'border-neutral-900 bg-neutral-50' : 'border-gray-200'}`}>
+                                                    <input type="radio" name="delivery" value={value} checked={data.delivery === value} disabled={!enabled} onChange={() => setData('delivery', value)} className="mr-2" />
+                                                    <span className="font-bold">{title}</span>
+                                                    <span className="block text-xs text-gray-500 mt-1 ml-6">{hintFor(value, fallback)}</span>
+                                                </label>
+                                            );
+                                        })}
                                     </div>
                                     <InputError message={errors.delivery} />
-                                    {!nationalShippingAvailable && whatsapp && (
+
+                                    {missingForFree > 0 && (
+                                        <p className="text-sm text-gray-600">Te faltan <strong>{money(missingForFree)}</strong> para envío gratis.</p>
+                                    )}
+
+                                    {whatsapp && (quote('domicilio') === null || quote('nacional') === null) && (
                                         <p className="text-sm text-gray-600">
-                                            ¿Envío fuera de La Laguna?{' '}
-                                            <a href={`${whatsapp.url}?text=${encodeURIComponent('Hola, quiero cotizar un envío nacional')}`} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2 hover:text-green-700">
-                                                Cotízalo por WhatsApp
+                                            ¿Prefieres que te lo llevemos?{' '}
+                                            <a href={`${whatsapp.url}?text=${encodeURIComponent('Hola, quiero cotizar el envío de mi pedido')}`} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2 hover:text-green-700">
+                                                Cotiza el envío por WhatsApp
                                             </a>.
                                         </p>
                                     )}
 
-                                    {national && (
+                                    {data.delivery === 'recoger' && (
+                                        <fieldset className="space-y-2">
+                                            <legend className="text-sm font-bold mb-1 text-neutral-800">¿En qué local lo recoges?</legend>
+                                            {branches.map((branch) => (
+                                                <label key={branch.id} className={`flex gap-3 rounded-2xl border p-4 cursor-pointer ${Number(data.pickup_branch_id) === branch.id ? 'border-neutral-900 bg-neutral-50' : 'border-gray-200'}`}>
+                                                    <input type="radio" name="pickup_branch_id" value={branch.id} checked={Number(data.pickup_branch_id) === branch.id} onChange={() => setData('pickup_branch_id', branch.id)} className="mt-1" />
+                                                    <span className="text-sm">
+                                                        <span className="font-bold block">{branch.name}{branch.host_business ? ` · ${branch.host_business}` : ''}</span>
+                                                        <span className="text-gray-500 block">{branch.address}</span>
+                                                        {branch.hours?.length > 0 && (
+                                                            <span className="text-gray-400 block text-xs mt-1">{branch.hours.map((row) => `${row.days} ${row.hours}`).join(' · ')}</span>
+                                                        )}
+                                                    </span>
+                                                </label>
+                                            ))}
+                                            <InputError message={errors.pickup_branch_id} />
+                                            <p className="text-xs text-gray-500">Te avisamos por WhatsApp cuando tu pedido esté listo para recoger.</p>
+                                        </fieldset>
+                                    )}
+
+                                    {needsAddress && (
                                         <div className="space-y-4">
                                             <Field label="Calle, número y colonia" error={errors.shipping_address}>
                                                 <textarea className={inputClass} rows={2} value={data.shipping_address} onChange={(e) => setData('shipping_address', e.target.value)} autoComplete="street-address" />
                                             </Field>
-                                            <div className="grid gap-4 sm:grid-cols-3">
+                                            <div className={`grid gap-4 ${national ? 'sm:grid-cols-3' : ''}`}>
                                                 <Field label="Ciudad" error={errors.shipping_city}>
-                                                    <input className={inputClass} value={data.shipping_city} onChange={(e) => setData('shipping_city', e.target.value)} autoComplete="address-level2" />
+                                                    <input className={inputClass} placeholder={national ? '' : 'Torreón'} value={data.shipping_city} onChange={(e) => setData('shipping_city', e.target.value)} autoComplete="address-level2" />
                                                 </Field>
-                                                <Field label="Estado" error={errors.shipping_state}>
-                                                    <input className={inputClass} value={data.shipping_state} onChange={(e) => setData('shipping_state', e.target.value)} autoComplete="address-level1" />
-                                                </Field>
-                                                <Field label="C.P." error={errors.shipping_postal_code}>
-                                                    <input className={inputClass} inputMode="numeric" maxLength={5} value={data.shipping_postal_code} onChange={(e) => setData('shipping_postal_code', e.target.value)} autoComplete="postal-code" />
-                                                </Field>
+                                                {national && (
+                                                    <>
+                                                        <Field label="Estado" error={errors.shipping_state}>
+                                                            <input className={inputClass} value={data.shipping_state} onChange={(e) => setData('shipping_state', e.target.value)} autoComplete="address-level1" />
+                                                        </Field>
+                                                        <Field label="C.P." error={errors.shipping_postal_code}>
+                                                            <input className={inputClass} inputMode="numeric" maxLength={5} value={data.shipping_postal_code} onChange={(e) => setData('shipping_postal_code', e.target.value)} autoComplete="postal-code" />
+                                                        </Field>
+                                                    </>
+                                                )}
                                             </div>
                                         </div>
                                     )}
@@ -163,7 +220,7 @@ export default function Checkout({ auth, shippingNationalCents, nationalShipping
                                 </ul>
                                 <div className="text-sm space-y-1 border-t pt-3">
                                     <div className="flex justify-between"><span>Subtotal</span><span>${cartTotal.toFixed(2)}</span></div>
-                                    <div className="flex justify-between"><span>Envío</span><span>${shipping.toFixed(2)}</span></div>
+                                    <div className="flex justify-between"><span>Envío</span><span>{needsAddress && shippingCents === 0 ? 'Gratis' : `$${shipping.toFixed(2)}`}</span></div>
                                     <div className="flex justify-between font-black text-lg pt-2"><span>Total</span><span>${(cartTotal + shipping).toFixed(2)} MXN</span></div>
                                     <p className="text-xs text-gray-400">Precios con IVA incluido.</p>
                                 </div>

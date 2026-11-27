@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Checkout;
 
+use App\Enums\DeliveryMethod;
 use App\Enums\OrderOrigin;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
@@ -110,7 +111,78 @@ class CheckoutTest extends TestCase
 
         $this->assertSame(0, Order::count());
 
-        $this->get('/checkout')->assertInertia(fn ($page) => $page->where('nationalShippingAvailable', false));
+        $this->get('/checkout')->assertInertia(fn ($page) => $page->where('shippingRates.nacional', 0)->has('branches', 1));
+    }
+
+    public function test_recoger_en_local_guarda_el_local_sin_costo(): void
+    {
+        $this->post('/checkout', $this->checkoutData(['pickup_branch_id' => null]))
+            ->assertSessionHasErrors('pickup_branch_id');
+
+        $this->branch->update(['is_active' => false]);
+        $this->post('/checkout', $this->checkoutData())->assertSessionHasErrors('pickup_branch_id');
+        $this->branch->update(['is_active' => true]);
+
+        $this->post('/checkout', $this->checkoutData(['shipping_address' => 'Ignorada', 'shipping_city' => 'X']));
+
+        $order = Order::sole();
+        $this->assertSame(DeliveryMethod::Recoger, $order->delivery_method);
+        $this->assertSame($this->branch->id, $order->pickupBranch->id);
+        $this->assertSame(0, $order->shipping_cents);
+        $this->assertNull($order->shipping_address);
+    }
+
+    public function test_domicilio_local_cobra_tarifa_y_pide_direccion(): void
+    {
+        config(['hikari.shipping_local_cents' => 8000]);
+        $data = ['delivery' => 'domicilio', 'pickup_branch_id' => null];
+
+        $this->post('/checkout', $this->checkoutData($data))
+            ->assertSessionHasErrors(['shipping_address', 'shipping_city'])
+            ->assertSessionDoesntHaveErrors(['shipping_state', 'shipping_postal_code']);
+
+        $this->post('/checkout', $this->checkoutData($data + ['shipping_address' => 'Calle 1, Centro', 'shipping_city' => 'Torreón']));
+
+        $order = Order::sole();
+        $this->assertSame(DeliveryMethod::Domicilio, $order->delivery_method);
+        $this->assertNull($order->pickup_branch_id);
+        $this->assertSame(8000, $order->shipping_cents);
+        $this->assertSame(131000, $order->total_cents);
+    }
+
+    public function test_domicilio_sin_tarifa_solo_desde_envio_gratis(): void
+    {
+        config(['hikari.shipping_local_cents' => 0]);
+        $data = ['delivery' => 'domicilio', 'shipping_address' => 'Calle 1, Centro', 'shipping_city' => 'Torreón'];
+
+        // $1,230: se cotiza por WhatsApp
+        $this->post('/checkout', $this->checkoutData($data))->assertSessionHasErrors('delivery');
+        $this->assertSame(0, Order::count());
+
+        // $2,030 + $650 = $2,680: gratis
+        $big = $this->checkoutData($data);
+        $big['items'][0]['quantity'] = 7;
+        $this->post('/checkout', $big);
+
+        $this->assertSame(0, Order::sole()->shipping_cents);
+    }
+
+    public function test_envio_nacional_gratis_desde_2500(): void
+    {
+        $data = $this->checkoutData([
+            'delivery' => 'nacional',
+            'shipping_address' => 'Av. Juárez 100, Centro',
+            'shipping_city' => 'Monterrey',
+            'shipping_state' => 'Nuevo León',
+            'shipping_postal_code' => '64000',
+        ]);
+        $data['items'][1]['quantity'] = 3; // 580 + 1,950 = 2,530
+
+        $this->post('/checkout', $data)->assertSessionHasNoErrors();
+
+        $order = Order::sole();
+        $this->assertSame(0, $order->shipping_cents);
+        $this->assertSame(253000, $order->total_cents);
     }
 
     public function test_rechaza_aroma_inactivo_y_tamano_invalido(): void

@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\DeliveryMethod;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Http\Requests\CheckoutRequest;
+use App\Models\Branch;
 use App\Models\Payment;
 use App\Services\CheckoutService;
 use App\Services\Payments\PaymentGateway;
@@ -20,8 +22,20 @@ class CheckoutController extends Controller
     public function show(): Response
     {
         return Inertia::render('Checkout', [
-            'shippingNationalCents' => (int) config('hikari.shipping_national_cents'),
-            'nationalShippingAvailable' => CheckoutRequest::nationalShippingAvailable(),
+            // Tarifas (0 = se cotiza por WhatsApp) y envío gratis; el servidor recalcula
+            'shippingRates' => [
+                'domicilio' => DeliveryMethod::Domicilio->rateCents(),
+                'nacional' => DeliveryMethod::Nacional->rateCents(),
+            ],
+            'freeShippingFromCents' => (int) config('hikari.free_shipping_from_cents'),
+            'branches' => Branch::where('is_active', true)->orderBy('name')->get()
+                ->map(fn (Branch $branch) => [
+                    'id' => $branch->id,
+                    'name' => $branch->name,
+                    'host_business' => $branch->host_business,
+                    'address' => $branch->fullAddress(),
+                    'hours' => $branch->hoursSummary(),
+                ]),
             'onlinePaymentsEnabled' => $this->stripeConfigured(),
         ]);
     }

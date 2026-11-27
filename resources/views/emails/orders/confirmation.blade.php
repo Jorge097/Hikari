@@ -22,10 +22,12 @@ Recibimos el pago de tu pedido **{{ $order->folio }}**.
 **Método de pago:** {{ $payment->method?->getLabel() ?? 'En línea' }} · {{ $payment->paid_at?->format('d/m/Y H:i') }}
 @endif
 
-@if ($order->shipping_address)
-**Envío a:** {{ $order->shipping_name }}, {{ $order->shipping_address }}, {{ $order->shipping_city }}, {{ $order->shipping_state }}, C.P. {{ $order->shipping_postal_code }}
+@if ($order->delivery_method === \App\Enums\DeliveryMethod::Recoger && $order->pickupBranch)
+**Recoges en:** {{ $order->pickupBranch->name }}{{ $order->pickupBranch->host_business ? ' ('.$order->pickupBranch->host_business.')' : '' }}, {{ $order->pickupBranch->fullAddress() }}. Te avisamos por WhatsApp cuando esté listo.
+@elseif ($order->shipping_address)
+**Envío a:** {{ collect([$order->shipping_name, $order->shipping_address, $order->shipping_city, $order->shipping_state, $order->shipping_postal_code ? 'C.P. '.$order->shipping_postal_code : null])->filter()->join(', ') }}
 @else
-**Entrega:** local / recoger. Te contactaremos para coordinarla.
+**Entrega:** te contactaremos para coordinarla.
 @endif
 
 @if ($order->required_date)

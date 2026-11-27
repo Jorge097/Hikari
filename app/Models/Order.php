@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\DeliveryMethod;
 use App\Enums\InvoiceStatus;
 use App\Enums\OrderOrigin;
 use App\Enums\OrderStatus;
@@ -23,7 +24,7 @@ class Order extends Model
 
     protected $fillable = [
         'customer_id', 'sales_event_id', 'origin', 'status', 'currency', 'exchange_rate',
-        'shipping_cents',
+        'shipping_cents', 'delivery_method', 'pickup_branch_id',
         'shipping_name', 'shipping_phone', 'shipping_address', 'shipping_city',
         'shipping_state', 'shipping_postal_code', 'carrier', 'tracking_number', 'tracking_url',
         'required_date', 'notes', 'privacy_accepted_at', 'privacy_version',
@@ -44,6 +45,7 @@ class Order extends Model
         return [
             'origin' => OrderOrigin::class,
             'status' => OrderStatus::class,
+            'delivery_method' => DeliveryMethod::class,
             'exchange_rate' => 'decimal:6',
             'tax_rate' => 'decimal:4',
             'prices_include_tax' => 'boolean',
@@ -104,6 +106,11 @@ class Order extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function pickupBranch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class, 'pickup_branch_id')->withTrashed();
     }
 
     public function salesEvent(): BelongsTo

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Resources\Orders\Schemas;
 
+use App\Enums\DeliveryMethod;
 use App\Enums\OrderOrigin;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
@@ -109,11 +110,20 @@ class OrderForm
                             ->schema(self::itemFields()),
                     ]),
 
-                Section::make('Envío')
+                Section::make('Entrega y envío')
                     ->columns(3)
                     ->columnSpanFull()
                     ->collapsible()
                     ->schema([
+                        Select::make('delivery_method')
+                            ->label('Forma de entrega')
+                            ->options(DeliveryMethod::class)
+                            ->live(),
+                        Select::make('pickup_branch_id')
+                            ->label('Recoge en')
+                            ->relationship('pickupBranch', 'name', fn ($query) => $query->where('is_active', true))
+                            ->visible(fn (Get $get) => self::isPickup($get))
+                            ->required(fn (Get $get) => self::isPickup($get)),
                         MoneyInput::make('shipping_cents')->label('Costo de envío')->default(0),
                         TextInput::make('shipping_name')->label('Recibe'),
                         TextInput::make('shipping_phone')->label('Teléfono')->tel(),
@@ -214,6 +224,14 @@ class OrderForm
     }
 
     // Estado actual y los siguientes permitidos
+    // El estado del formulario trae enum o string
+    private static function isPickup(Get $get): bool
+    {
+        $method = $get('delivery_method');
+
+        return ($method instanceof DeliveryMethod ? $method : DeliveryMethod::tryFrom((string) $method)) === DeliveryMethod::Recoger;
+    }
+
     private static function statusOptions(?Order $record): array
     {
         $current = $record?->status ?? OrderStatus::Pendiente;

@@ -183,6 +183,8 @@ class StripeWebhookTest extends TestCase
         $this->assertStringContainsString('$1,230.00 MXN', $html);
         $this->assertStringContainsString('Tarjeta', $html);
         $this->assertStringContainsString('IVA (incluido)', $html);
+        $this->assertStringContainsString('Recoges en:', $html);
+        $this->assertStringContainsString('Hospital Ángeles', $html);
     }
 
     public function test_pedido_manual_pagado_tambien_envia_correo_una_vez(): void

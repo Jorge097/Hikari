@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\DeliveryMethod;
 use App\Enums\OrderOrigin;
 use App\Models\Customer;
 use App\Models\Order;
@@ -16,28 +17,37 @@ class CheckoutService
     public function createOrder(array $data): Order
     {
         $items = $this->resolveItems($data['items']);
+        $method = DeliveryMethod::from($data['delivery']);
+        $subtotal = (int) collect($items)->sum(fn ($item) => $item['unit_price_cents'] * $item['quantity']);
+        $shipping = $method->shippingCents($subtotal);
 
-        return DB::transaction(function () use ($data, $items) {
+        // Sin tarifa configurada nunca se cobra $0: se cotiza por WhatsApp
+        if ($shipping === null) {
+            $this->fail('delivery', "{$method->getLabel()} todavía no se puede pagar en línea. Escríbenos por WhatsApp para cotizarlo.");
+        }
+
+        $address = $method->needsAddress();
+
+        return DB::transaction(function () use ($data, $items, $method, $shipping, $address) {
             $customer = Customer::firstOrNew(['email' => strtolower($data['email'])]);
             $customer->fill(['name' => $data['name'], 'phone' => $data['phone']])->save();
-
-            $national = $data['delivery'] === 'nacional';
 
             $order = $customer->orders()->create([
                 'origin' => OrderOrigin::Web,
                 'currency' => 'MXN',
-                'shipping_cents' => $national ? config('hikari.shipping_national_cents') : 0,
+                'delivery_method' => $method,
+                'pickup_branch_id' => $method === DeliveryMethod::Recoger ? $data['pickup_branch_id'] : null,
+                'shipping_cents' => $shipping,
                 'shipping_name' => $data['name'],
                 'shipping_phone' => $data['phone'],
-                'shipping_address' => $data['shipping_address'] ?? null,
-                'shipping_city' => $data['shipping_city'] ?? null,
-                'shipping_state' => $data['shipping_state'] ?? null,
-                'shipping_postal_code' => $data['shipping_postal_code'] ?? null,
+                'shipping_address' => $address ? $data['shipping_address'] : null,
+                'shipping_city' => $address ? $data['shipping_city'] : null,
+                'shipping_state' => $address ? ($data['shipping_state'] ?? null) : null,
+                'shipping_postal_code' => $address ? ($data['shipping_postal_code'] ?? null) : null,
                 'required_date' => $data['required_date'] ?? null,
                 'privacy_accepted_at' => now(),
                 'privacy_version' => config('hikari.privacy.version'),
-                'notes' => trim(($national ? 'Envío nacional' : 'Entrega local / recoger')
-                    ."\n".($data['notes'] ?? '')),
+                'notes' => filled($data['notes'] ?? null) ? trim($data['notes']) : null,
             ]);
 
             $order->items()->createMany($items);
