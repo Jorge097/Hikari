@@ -104,6 +104,8 @@ class MonthlySalesReportTest extends TestCase
         $this->assertEquals(290, $rows[1][7]);
         $this->assertSame('USD', $rows[2][8]);
         $this->assertEquals(1850, $rows[2][10]);
+        $this->assertEquals(1, $rows[1][15]);
+        $this->assertSame('1× Vela', $rows[1][16]);
 
         Mail::assertSent(MonthlySalesReportMail::class, function ($mail) {
             return $mail->hasTo('charlotte@hikari.test')

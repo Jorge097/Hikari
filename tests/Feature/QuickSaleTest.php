@@ -61,6 +61,9 @@ class QuickSaleTest extends TestCase
         // Entra al reporte mensual del contador
         $rows = SalesReport::rows(SalesReport::paidBetween(now()->startOfMonth()->toImmutable(), now()->endOfMonth()->toImmutable()));
         $this->assertSame('Bazar', $rows->sole()['origin']);
+        $this->assertSame('Bazar', $rows->sole()['delivery']);
+        $this->assertSame(3, $rows->sole()['pieces']);
+        $this->assertSame('2× Vela pilar; 1× Luminaria', $rows->sole()['products']);
         $this->assertSame('Tarjeta', $rows->sole()['payment_method']);
     }
 
