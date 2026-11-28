@@ -1,0 +1,27 @@
+#!/bin/bash
+# Pasos de artisan del deploy en Neubox (sin SSH): lo corre un cron UNA sola vez.
+# Subir a ~/neubox-deploy.sh. Cron: * * * * * bash ~/neubox-deploy.sh
+# Deja el log en ~/deploy-<fecha>.log. Borrar el cron al terminar.
+set -euo pipefail
+
+[ -f ~/deploy.lock ] && exit 0
+touch ~/deploy.lock
+exec >>~/deploy-"$(date +%Y%m%d-%H%M)".log 2>&1
+
+PHP=${PHP:-php}
+cd ~/Hikari
+
+echo "== $(date) =="
+$PHP -v
+$PHP -r 'exit(PHP_VERSION_ID >= 80200 ? 0 : 1);' || { echo 'PHP menor a 8.2'; exit 1; }
+
+# Si algo falla aquí el sitio sigue en mantenimiento (se hace rollback)
+$PHP artisan migrate --force
+$PHP artisan db:seed --class=BranchSeeder --force
+$PHP artisan db:seed --class=NutcrackerCollectionSeeder --force
+$PHP artisan optimize
+$PHP artisan filament:optimize
+$PHP artisan hikari:preflight || true
+
+$PHP artisan up
+echo "== OK $(date) =="

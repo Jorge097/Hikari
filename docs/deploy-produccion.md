@@ -1,0 +1,95 @@
+# Deploy a producción (Neubox, antes del bazar del 2-dic)
+
+Fecha: 2026-11-28. **Estado: plan, nada ejecutado en Neubox.** Actualiza `docs/fase-6-deploy.md` (estructura de carpetas, cron, correo, rollback); lo que no se repite aquí sigue vigente allá.
+
+Cada 🔒 necesita el "sí" de Jorge en el momento. Neubox no tiene SSH ni Terminal: los archivos van por FTP o el Administrador de archivos, y artisan corre desde un cron de una sola vez (`scripts/neubox-deploy.sh`).
+
+## 0. Qué cambia respecto a producción
+
+- Producción está en el commit `27b0a1a` (marzo), con **0 pedidos**. Hoy `main` lleva 17 migraciones nuevas.
+- Se agregan dos cargas de datos: los 3 locales (`BranchSeeder`) y la colección navideña (`NutcrackerCollectionSeeder`, 21 productos con fotos). Las dos se pueden correr de nuevo sin duplicar.
+- `.env` nuevo: Stripe, correo, tarifas de envío, aviso de privacidad y admins (sección 3).
+
+## 1. Lo que falta para empezar
+
+| Qué | Quién | Bloquea |
+|---|---|---|
+| Llaves live de Stripe (`sk_live_…`); el `whsec_…` sale al crear el webhook (paso 5.8) | Charlotte | Pagos en línea |
+| Tarifa de envío local (Torreón, Gómez, Lerdo) y nacional | Charlotte | No: sin tarifa se cotiza por WhatsApp |
+| Cuenta `hikari@hikaricandlesandco.com` en cPanel y su contraseña SMTP | Jorge | Correos de pedido y reporte |
+| Correo con el que entra Charlotte al panel | Jorge / Charlotte | Su acceso |
+| Facturama (usuario, CSD, CP de expedición) | Charlotte + contador | No: se vende sin timbrar |
+
+## 2. Ensayo local 🔒
+
+1. Jorge descarga un respaldo fresco de producción (cPanel → Backup) a `C:\HikariProd`, fuera del repo.
+2. Se importa en una base local nueva (`hikari_prodcopy2`) y se corre ahí lo mismo que hará el script: `migrate`, los dos seeders, `optimize`.
+3. Se revisan catálogo, checkout, panel, Venta rápida y el código QR con esa base.
+4. Se confirma qué correos tienen los 3 usuarios de producción para saber si Charlotte ya tiene cuenta.
+
+Ya se ensayaron antes 11 de las 17 migraciones. Este ensayo cubre las 17 juntas; así se encontró y corrigió el orden de `add_delivery_to_orders` (commit `44037d0`).
+
+## 3. `.env` de producción (se arma en local, no se versiona)
+
+Parte del `.env` actual del servidor: **se conserva `APP_KEY`**. Ver la plantilla completa en `fase-6-deploy.md` §6. Además:
+
+```
+APP_URL=https://hikaricandlesandco.com        # sin espacio al inicio
+LOG_LEVEL=warning
+QUEUE_CONNECTION=database
+HIKARI_QUEUE_VIA_SCHEDULER=true
+
+MAIL_USERNAME=hikari@hikaricandlesandco.com
+MAIL_FROM_ADDRESS=hikari@hikaricandlesandco.com
+
+ADMIN_EMAILS=<Jorge>,<Charlotte>
+HIKARI_REPORT_EMAILS=<Charlotte>
+HIKARI_BILLING_EMAIL=hikaricandlesandco@gmail.com
+
+HIKARI_PRIVACY_RESPONSIBLE="Charlotte Alexzandra Franco Herrera"
+HIKARI_PRIVACY_ADDRESS="Torreón, Coahuila, México"
+HIKARI_PRIVACY_EMAIL=hikari@hikaricandlesandco.com
+HIKARI_WHATSAPP_SALES=<WhatsApp de ventas>
+
+HIKARI_SHIPPING_LOCAL_CENTS=<tarifa local × 100, o 0 = cotizar>
+HIKARI_SHIPPING_NATIONAL_CENTS=<tarifa nacional × 100, o 0 = cotizar>
+HIKARI_FREE_SHIPPING_FROM_CENTS=250000
+
+STRIPE_SECRET=sk_live_…
+STRIPE_WEBHOOK_SECRET=whsec_…
+```
+
+## 4. Paquete (local)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build-release.ps1
+```
+
+Genera `dist\hikari-<commit>.zip` (carpetas `Hikari\` y `public_html\`), sin `storage/` ni `.env`. Se sube junto con `scripts/neubox-deploy.sh`.
+
+## 5. Ventana de deploy (de noche) 🔒
+
+1. 🔒 **Respaldo**: base (phpMyAdmin → Exportar), zip de `~/Hikari` sin `vendor` (lleva `storage/` y `.env`) y zip de `~/public_html`. Descargarlos fuera del servidor.
+2. **Mantenimiento**: cron de una vez `cd ~/Hikari && php artisan down --refresh=15 >> ~/down.log 2>&1`. Esperar un minuto, revisar el log y borrar el cron. El aviso queda en `storage/framework/down`, que viaja con `storage`.
+3. Renombrar `~/Hikari` → `~/Hikari_old` y `~/public_html` → `~/public_html_old` (no borrar).
+4. Extraer el zip en `~/`. Mover `~/Hikari_old/storage` → `~/Hikari/storage` y poner el `.env` nuevo en `~/Hikari/.env`. **No tocar el enlace `public_html/storage`**: copiarlo desde `public_html_old` (el servidor no permite crear enlaces). 🔒 Quitar `Enlace.php`, `error_log` y `build.zip`.
+5. Subir `neubox-deploy.sh` a `~/`, borrar `~/deploy.lock` si existe y crear el cron `* * * * * bash ~/neubox-deploy.sh`.
+6. Al minuto revisar `~/deploy-*.log`: debe terminar en `== OK ==` y el preflight sin ✗ (las ! de Facturama pueden esperar). **Borrar el cron.**
+   - Si el log muestra un PHP menor a 8.2, en el cron poner `PHP=/opt/cpanel/ea-php82/root/usr/bin/php bash ~/neubox-deploy.sh` y repetir.
+7. Cron permanente de `fase-6-deploy.md` §7 (`schedule:run` cada minuto).
+8. Stripe live → webhook `https://hikaricandlesandco.com/stripe/webhook` con los eventos de §4.7 de `fase-6-deploy.md`. Copiar el `whsec_…` al `.env` y correr `config:cache` con otro cron de una vez.
+9. Pruebas en vivo:
+   - compra real pequeña con tarjeta → pedido pagado en el panel, correo recibido → reembolso desde Stripe → pedido «Reembolsado»;
+   - pedido "recoger en local" y uno a domicilio;
+   - Charlotte entra al panel; Venta rápida abre y cierra un evento de prueba (se anula la venta);
+   - código QR con el dominio real, probado con la cámara antes de imprimir.
+
+## 6. Rollback
+
+Igual que `fase-6-deploy.md` (Rollback): mantenimiento, regresar `storage` a `Hikari_old`, renombrar carpetas y 🔒 restaurar el respaldo de la base del paso 5.1 (el código viejo no entiende las tablas nuevas).
+
+## 7. Después
+
+- Una semana sin problemas → 🔒 borrar `Hikari_old` y `public_html_old`.
+- Revisar `storage/logs/laravel.log` los primeros días.
+- SPF, DKIM y DMARC del correo (`fase-6-deploy.md` §8).
