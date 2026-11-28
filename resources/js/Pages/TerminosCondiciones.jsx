@@ -18,8 +18,9 @@ const SECTIONS = [
 
 const range = ([from, to]) => `${from} a ${to} días hábiles`;
 const linkClass = 'font-semibold text-neutral-900 underline underline-offset-4 hover:text-orange-600';
+const money = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
 
-export default function TerminosCondiciones({ version, contact, productionDays }) {
+export default function TerminosCondiciones({ version, contact, productionDays, freeShippingFromCents }) {
     const email = <MailLink email={contact.email} />;
 
     return (
@@ -51,7 +52,11 @@ export default function TerminosCondiciones({ version, contact, productionDays }
                     textura o forma respecto a las fotos. Estas variaciones son propias del proceso y no se consideran defectos.
                 </p>
                 <p>
-                    Los colores pueden verse distintos según la pantalla. Las medidas, aromas y tamaños disponibles se indican en cada producto.
+                    Los colores pueden verse distintos según la pantalla. Las medidas, aromas, colores y tamaños disponibles se indican en
+                    cada producto, y los eliges antes de agregarlo a tu carrito.
+                </p>
+                <p>
+                    Las colecciones de temporada, como la navideña, están disponibles por tiempo limitado o hasta agotar existencias.
                 </p>
             </LegalSection>
 
@@ -65,7 +70,14 @@ export default function TerminosCondiciones({ version, contact, productionDays }
                         Los pagos se procesan con <strong>Stripe</strong>: tarjeta de crédito o débito y los demás métodos que aparezcan al pagar
                         (por ejemplo, efectivo en OXXO o transferencia, cuando estén disponibles). Nosotros nunca vemos ni guardamos los datos de tu tarjeta.
                     </li>
-                    <li>Tu pedido se confirma cuando el pago se acredita. Te avisaremos por correo.</li>
+                    <li>En compras en línea, tu pedido se confirma cuando el pago se acredita. Te avisaremos por correo.</li>
+                    <li>
+                        <strong>Pedidos por WhatsApp:</strong> el total y la forma de pago (pago completo, anticipo o pago al entregar) se
+                        acuerdan por escrito en ese chat antes de elaborar tu pedido.
+                    </li>
+                    <li>
+                        <strong>Bazares y eventos:</strong> pagas en el momento, en efectivo o con tarjeta en terminal, y te llevas tu compra.
+                    </li>
                     <li>No hacemos cargos recurrentes ni suscripciones.</li>
                 </ul>
             </LegalSection>
@@ -87,7 +99,10 @@ export default function TerminosCondiciones({ version, contact, productionDays }
 
             <LegalSection id="entregas" n={5} title="Entregas y envíos">
                 <p>
-                    Puedes recoger tu pedido o recibirlo en tu domicilio. Los tiempos, costos y condiciones están en nuestra{' '}
+                    Puedes recoger tu pedido sin costo en uno de nuestros locales, recibirlo a domicilio en La Laguna (Torreón, Gómez
+                    Palacio y Lerdo) o pedir envío nacional por paquetería
+                    {freeShippingFromCents > 0 && <>; el envío es gratis en compras desde {money.format(freeShippingFromCents / 100)}</>}.
+                    Los tiempos, costos y condiciones están en nuestra{' '}
                     <Link href={route('shipping')} className={linkClass}>política de envíos</Link>.
                 </p>
             </LegalSection>

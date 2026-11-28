@@ -11,8 +11,12 @@ const SECTIONS = [
 
 const money = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
 const range = ([from, to]) => `${from} a ${to} días hábiles`;
+const linkClass = 'font-semibold text-neutral-900 underline underline-offset-4 hover:text-orange-600';
 
-export default function PoliticaEnvios({ version, contact, productionDays, shippingNationalCents }) {
+// Tarifa configurada o cotización por WhatsApp (igual que el checkout)
+const rate = (cents) => (cents > 0 ? <>{money.format(cents / 100)} por pedido</> : 'te la cotizamos por WhatsApp');
+
+export default function PoliticaEnvios({ version, contact, productionDays, shippingNationalCents, shippingLocalCents, freeShippingFromCents }) {
     const email = <MailLink email={contact.email} />;
 
     return (
@@ -34,30 +38,39 @@ export default function PoliticaEnvios({ version, contact, productionDays, shipp
             </LegalSection>
 
             <LegalSection id="opciones" n={2} title="Formas de entrega">
+                <p>Al pagar eliges una de estas opciones:</p>
                 <ul>
                     <li>
-                        <strong>Recoger o entrega local:</strong> sin costo en La Laguna. Coordinamos contigo por WhatsApp el lugar, día y hora.
-                        Conoce nuestros locales en{' '}
-                        <Link href={`${route('conocenos')}#locales`} className="font-semibold text-neutral-900 underline underline-offset-4 hover:text-orange-600">Conócenos</Link>.
+                        <strong>Recoger en local:</strong> sin costo, en el local que elijas. Te avisamos cuando tu pedido esté listo; lleva tu
+                        folio al recogerlo. Conoce los locales y sus horarios en{' '}
+                        <Link href={`${route('conocenos')}#locales`} className={linkClass}>Conócenos</Link>.
                     </li>
-                    <li><strong>Envío a domicilio:</strong> a todo México por paquetería.</li>
+                    <li><strong>Entrega a domicilio en La Laguna:</strong> Torreón, Gómez Palacio y Lerdo.</li>
+                    <li><strong>Envío nacional:</strong> a todo México por paquetería.</li>
                 </ul>
             </LegalSection>
 
             <LegalSection id="costos" n={3} title="Costos de envío">
-                <p>
-                    El costo del envío a domicilio depende del destino y se muestra antes de pagar, sumado al total.
-                    {shippingNationalCents > 0 && <> Hoy la tarifa es de {money.format(shippingNationalCents / 100)} por pedido.</>}
-                </p>
+                <ul>
+                    <li><strong>Recoger en local:</strong> gratis.</li>
+                    <li><strong>Domicilio en La Laguna:</strong> {rate(shippingLocalCents)}.</li>
+                    <li><strong>Envío nacional:</strong> {rate(shippingNationalCents)}.</li>
+                    {freeShippingFromCents > 0 && (
+                        <li>
+                            <strong>Envío gratis</strong> a domicilio y nacional en compras desde {money.format(freeShippingFromCents / 100)}.
+                        </li>
+                    )}
+                </ul>
+                <p>El costo se muestra antes de pagar, sumado al total. No hay cargos adicionales después.</p>
             </LegalSection>
 
             <LegalSection id="rastreo" n={4} title="Rastreo y recepción">
                 <ul>
-                    <li>Cuando salga tu paquete te enviaremos la paquetería y el número de guía para rastrearlo.</li>
-                    <li>Revisa que tu dirección esté completa: si la paquetería no puede entregar por un dato incorrecto, el reenvío puede tener costo.</li>
+                    <li>En envíos nacionales te enviaremos la paquetería y el número de guía para rastrear tu paquete.</li>
+                    <li>Revisa que tu dirección esté completa: si no se puede entregar por un dato incorrecto, el reenvío puede tener costo.</li>
                     <li>
                         Al recibir tu pedido revísalo. Si llegó dañado o incompleto, repórtalo según nuestra{' '}
-                        <Link href={route('returns')} className="font-semibold text-neutral-900 underline underline-offset-4 hover:text-orange-600">política de devoluciones</Link>.
+                        <Link href={route('returns')} className={linkClass}>política de devoluciones</Link>.
                     </li>
                 </ul>
             </LegalSection>

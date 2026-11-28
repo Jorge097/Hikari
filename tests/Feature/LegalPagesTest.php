@@ -40,7 +40,9 @@ class LegalPagesTest extends TestCase
             ->component('PoliticaEnvios')
             ->where('productionDays.standard', [1, 3])
             ->where('productionDays.custom', [5, 7])
-            ->where('contact.address', 'Torreón, Coahuila, México'));
+            ->where('contact.address', 'Torreón, Coahuila, México')
+            ->where('freeShippingFromCents', config('hikari.free_shipping_from_cents'))
+            ->has('shippingLocalCents'));
     }
 
     public function test_aviso_de_privacidad_y_datos_compartidos_para_el_aviso_simplificado(): void

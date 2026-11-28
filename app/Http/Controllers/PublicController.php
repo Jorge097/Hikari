@@ -202,6 +202,8 @@ class PublicController extends Controller
             ],
             'productionDays' => config('hikari.production_days'),
             'shippingNationalCents' => (int) config('hikari.shipping_national_cents'),
+            'shippingLocalCents' => (int) config('hikari.shipping_local_cents'),
+            'freeShippingFromCents' => (int) config('hikari.free_shipping_from_cents'),
         ];
     }
 

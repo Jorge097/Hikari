@@ -37,9 +37,9 @@ export default function AvisoPrivacidad({ privacy }) {
                 <p>Cuando haces un pedido, solicitas una factura o nos contactas, podemos tratar:</p>
                 <ul>
                     <li><strong className="text-neutral-900">Identificación y contacto:</strong> nombre, correo electrónico y teléfono.</li>
-                    <li><strong className="text-neutral-900">Entrega:</strong> dirección, ciudad, estado y código postal.</li>
+                    <li><strong className="text-neutral-900">Entrega:</strong> el local donde recoges o tu dirección, ciudad, estado y código postal.</li>
                     <li><strong className="text-neutral-900">Facturación</strong> (solo si la pides): RFC, nombre o razón social, régimen fiscal, código postal fiscal y uso del CFDI.</li>
-                    <li><strong className="text-neutral-900">Pedido:</strong> productos, aromas, notas, fecha del evento y estado del pago.</li>
+                    <li><strong className="text-neutral-900">Pedido:</strong> productos, aromas, colores, notas, fecha del evento y estado del pago.</li>
                 </ul>
                 <p>
                     <strong className="text-neutral-900">No tratamos datos personales sensibles.</strong> Los datos de tu tarjeta los captura
@@ -78,6 +78,7 @@ export default function AvisoPrivacidad({ privacy }) {
                 <ul>
                     <li><strong className="text-neutral-900">Stripe</strong>, procesador de pagos (puede tratarlos fuera de México).</li>
                     <li><strong className="text-neutral-900">Empresas de paquetería</strong>, para entregar tu pedido.</li>
+                    <li><strong className="text-neutral-900">WhatsApp (Meta)</strong>, si nos escribes o haces tu pedido por ese medio.</li>
                     <li><strong className="text-neutral-900">Proveedor autorizado de certificación (PAC)</strong> y nuestro contador, para facturar y cumplir obligaciones fiscales.</li>
                     <li><strong className="text-neutral-900">Proveedores de hospedaje web y correo electrónico.</strong></li>
                 </ul>

@@ -28,7 +28,7 @@ Fecha: 2026-11-26. Páginas: `/terminos-y-condiciones`, `/politica-de-devolucion
 ## Pendiente por fase
 
 - **Fase 8:** cuando el sitio muestre existencias por sucursal, agregar "entrega inmediata" en los términos. Ya hay un comentario en `TerminosCondiciones.jsx`.
-- **Fase 10:** cuando exista la cotización por destino, agregar a la política de envíos el envío gratis desde $2,500. No se promete antes de que el checkout lo aplique.
+- **Fase 10 (hecho 28-11-2026):** la política de envíos y los términos muestran las tres formas de entrega, las tarifas del `.env` (o cotización por WhatsApp si no hay tarifa) y el envío gratis desde $2,500, igual que el checkout.
 - **Fase 11:** confirmar en las páginas el flujo de personalizados (propuesta, anticipo del 50 % y saldo).
 - **Fase 13:** si se agrega analítica, poner un aviso de cookies y actualizar la sección 8 del aviso de privacidad.
 - **Cada vez que se edite un texto,** subir `terms_version` o `privacy.version` en `config/hikari.php`.
