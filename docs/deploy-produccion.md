@@ -17,15 +17,15 @@ Cada 🔒 necesita el "sí" de Jorge en el momento. Neubox no tiene SSH ni Termi
 | Llaves live de Stripe (`sk_live_…`); el `whsec_…` sale al crear el webhook (paso 5.8) | Charlotte | Pagos en línea |
 | Tarifa de envío local (Torreón, Gómez, Lerdo) y nacional | Charlotte | No: sin tarifa se cotiza por WhatsApp |
 | Cuenta `hikari@hikaricandlesandco.com` en cPanel y su contraseña SMTP | Jorge | Correos de pedido y reporte |
-| Correo con el que entra Charlotte al panel | Jorge / Charlotte | Su acceso |
-| Facturama (usuario, CSD, CP de expedición) | Charlotte + contador | No: se vende sin timbrar |
+
+Decisión del 29-nov: `hikari@hikaricandlesandco.com` es el único correo (panel de Charlotte, contacto, facturas y reporte). Las facturas se hacen a mano en el portal del SAT: Facturama no se configura y el preflight lo marca solo como aviso.
 
 ## 2. Ensayo local 🔒
 
 1. Jorge descarga un respaldo fresco de producción (cPanel → Backup) a `C:\HikariProd`, fuera del repo.
 2. Se importa en una base local nueva (`hikari_prodcopy2`) y se corre ahí lo mismo que hará el script: `migrate`, los dos seeders, `optimize`.
 3. Se revisan catálogo, checkout, panel, Venta rápida y el código QR con esa base.
-4. Se confirma qué correos tienen los 3 usuarios de producción para saber si Charlotte ya tiene cuenta.
+4. Se confirma qué correos tienen los 3 usuarios de producción. Si ninguno es `hikari@hikaricandlesandco.com`, se da de alta ese usuario para Charlotte (ella pone su contraseña).
 
 Ya se ensayaron antes 11 de las 17 migraciones. Este ensayo cubre las 17 juntas; así se encontró y corrigió el orden de `add_delivery_to_orders` (commit `44037d0`).
 
@@ -42,9 +42,9 @@ HIKARI_QUEUE_VIA_SCHEDULER=true
 MAIL_USERNAME=hikari@hikaricandlesandco.com
 MAIL_FROM_ADDRESS=hikari@hikaricandlesandco.com
 
-ADMIN_EMAILS=<Jorge>,<Charlotte>
-HIKARI_REPORT_EMAILS=<Charlotte>
-HIKARI_BILLING_EMAIL=hikaricandlesandco@gmail.com
+ADMIN_EMAILS=<Jorge>,hikari@hikaricandlesandco.com
+HIKARI_REPORT_EMAILS=hikari@hikaricandlesandco.com
+HIKARI_BILLING_EMAIL=hikari@hikaricandlesandco.com
 
 HIKARI_PRIVACY_RESPONSIBLE="Charlotte Alexzandra Franco Herrera"
 HIKARI_PRIVACY_ADDRESS="Torreón, Coahuila, México"

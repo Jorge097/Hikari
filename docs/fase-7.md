@@ -39,7 +39,7 @@ Reglas: precio siempre del catálogo; sin envío; la venta queda **pagada y entr
 HIKARI_BILLING_EMAIL=          # dudas de facturación
 ```
 
-Valores decididos para producción: contacto y acceso al panel `hikari@hikaricandlesandco.com`; facturación `hikaricandlesandco@gmail.com`; reporte mensual solo a Charlotte (`HIKARI_REPORT_EMAILS=hikari@hikaricandlesandco.com`); responsable con su nombre completo y ubicación "Torreón, Coahuila, México".
+Valores decididos para producción: contacto y acceso al panel `hikari@hikaricandlesandco.com`; facturación también `hikari@hikaricandlesandco.com` (decisión del 29-nov: un solo correo; facturas a mano en el portal del SAT); reporte mensual solo a Charlotte (`HIKARI_REPORT_EMAILS=hikari@hikaricandlesandco.com`); responsable con su nombre completo y ubicación "Torreón, Coahuila, México".
 
 En Stripe (webhook live) agregar los eventos `refund.created`, `refund.updated` y `refund.failed` (`docs/fase-6-deploy.md`).
 
