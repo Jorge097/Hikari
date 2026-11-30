@@ -14,7 +14,7 @@ Cada 🔒 necesita el "sí" de Jorge en el momento. Neubox no tiene SSH ni Termi
 
 | Qué | Quién | Bloquea |
 |---|---|---|
-| Llaves live de Stripe (`sk_live_…`); el `whsec_…` sale al crear el webhook (paso 5.9) | Charlotte | Pagos en línea |
+| ✅ Stripe (30-nov): cuenta activada, llave `rk_live_` y webhook `Tienda_webhook` (7 eventos) ya en el `.env`. Falta que Charlotte active SPEI y MSI en Métodos de pago | Charlotte | — |
 | ✅ Domicilio en Torreón, Gómez y Lerdo: $50 fijo (30-nov). Nacional: se cotiza por WhatsApp (envia.com) | Charlotte | — |
 | Cuenta `hikari@hikaricandlesandco.com` en cPanel y su contraseña SMTP | Jorge | Correos de pedido y reporte |
 
@@ -84,7 +84,7 @@ Genera `dist\hikari-<commit>.zip` (carpetas `Hikari\` y `public_html\`), sin `st
    ```
    Charlotte pone su contraseña en `https://hikaricandlesandco.com/forgot-password` (le llega a `hikari@`) y la anota. Ensayado en `hikari_prodcopy2`.
 8. Cron permanente de `fase-6-deploy.md` §7 (`schedule:run` cada minuto).
-9. Stripe live → webhook `https://hikaricandlesandco.com/stripe/webhook` con los eventos de §4.7 de `fase-6-deploy.md`. Copiar el `whsec_…` al `.env` y correr `config:cache` con otro cron de una vez.
+9. ✅ El webhook live `https://hikaricandlesandco.com/stripe/webhook` y su `whsec_…` ya existen (30-nov). Después de subir, en Stripe → Webhooks → Tienda_webhook confirmar que los eventos de prueba lleguen con 200.
 10. Pruebas en vivo:
    - compra real pequeña con tarjeta → pedido pagado en el panel, correo recibido → reembolso desde Stripe → pedido «Reembolsado»;
    - pedido "recoger en local", uno a domicilio y uno con C.P. fuera de La Laguna (queda Pendiente y llega aviso a `hikari@`);
