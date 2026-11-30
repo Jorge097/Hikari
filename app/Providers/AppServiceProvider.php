@@ -10,6 +10,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Table;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -34,12 +35,18 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // @md($valor): dato del cliente escapado para correos Markdown
+        Blade::directive('md', fn (string $expression) => "<?php echo e(\App\Support\Markdown::escape({$expression})); ?>");
+
         // Panel: pesos con formato mexicano ($1,234.50)
         Table::configureUsing(fn (Table $table) => $table->defaultCurrency('MXN')->defaultNumberLocale('es_MX'));
         Schema::configureUsing(fn (Schema $schema) => $schema->defaultCurrency('MXN')->defaultNumberLocale('es_MX'));
 
-        // Máx. 10 intentos de checkout por minuto por IP
-        RateLimiter::for('checkout', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+        // Checkout: 10 por minuto y 50 por día por IP (pedidos falsos y correos de aviso)
+        RateLimiter::for('checkout', fn (Request $request) => [
+            Limit::perMinute(10)->by($request->ip()),
+            Limit::perDay(50)->by('dia|'.$request->ip()),
+        ]);
 
         // Máx. 5 solicitudes de factura por minuto por IP
         RateLimiter::for('invoice', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
