@@ -1,5 +1,5 @@
 <x-mail::message>
-# ¡Gracias por tu compra, {{ $order->customer->name }}!
+# ¡Gracias por tu compra, @md($order->customer->name)!
 
 Recibimos el pago de tu pedido **{{ $order->folio }}**.
 
@@ -25,7 +25,7 @@ Recibimos el pago de tu pedido **{{ $order->folio }}**.
 @if ($order->delivery_method === \App\Enums\DeliveryMethod::Recoger && $order->pickupBranch)
 **Recoges en:** {{ $order->pickupBranch->name }}{{ $order->pickupBranch->host_business ? ' ('.$order->pickupBranch->host_business.')' : '' }}, {{ $order->pickupBranch->fullAddress() }}. Te avisamos por WhatsApp cuando esté listo.
 @elseif ($order->shipping_address)
-**Envío a:** {{ collect([$order->shipping_name, $order->shipping_address, $order->shipping_city, $order->shipping_state, $order->shipping_postal_code ? 'C.P. '.$order->shipping_postal_code : null])->filter()->join(', ') }}
+**Envío a:** @md(collect([$order->shipping_name, $order->shipping_address, $order->shipping_city, $order->shipping_state, $order->shipping_postal_code ? 'C.P. '.$order->shipping_postal_code : null])->filter()->join(', '))
 @else
 **Entrega:** te contactaremos para coordinarla.
 @endif

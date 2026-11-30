@@ -5,9 +5,9 @@ El pedido **{{ $order->folio }}** es para envío nacional. Quedó **pendiente y 
 
 | | |
 |:--|--:|
-| Cliente | {{ $order->shipping_name }} |
-| WhatsApp | {{ $order->shipping_phone }} |
-| Destino | {{ collect([$order->shipping_city, $order->shipping_state, $order->shipping_postal_code ? 'C.P. '.$order->shipping_postal_code : null])->filter()->join(', ') }} |
+| Cliente | @md($order->shipping_name) |
+| WhatsApp | @md($order->shipping_phone) |
+| Destino | @md(collect([$order->shipping_city, $order->shipping_state, $order->shipping_postal_code ? 'C.P. '.$order->shipping_postal_code : null])->filter()->join(', ')) |
 | Productos | ${{ number_format($order->subtotal_cents / 100, 2) }} MXN |
 
 Cuando tengas el costo, captúralo en el pedido (Costo de envío) y registra el pago.
