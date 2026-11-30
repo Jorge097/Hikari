@@ -14,7 +14,7 @@ Cada 🔒 necesita el "sí" de Jorge en el momento. Neubox no tiene SSH ni Termi
 
 | Qué | Quién | Bloquea |
 |---|---|---|
-| Llaves live de Stripe (`sk_live_…`); el `whsec_…` sale al crear el webhook (paso 5.8) | Charlotte | Pagos en línea |
+| Llaves live de Stripe (`sk_live_…`); el `whsec_…` sale al crear el webhook (paso 5.9) | Charlotte | Pagos en línea |
 | Tarifa de envío local (Torreón, Gómez, Lerdo) y nacional | Charlotte | No: sin tarifa se cotiza por WhatsApp |
 | Cuenta `hikari@hikaricandlesandco.com` en cPanel y su contraseña SMTP | Jorge | Correos de pedido y reporte |
 
@@ -25,7 +25,7 @@ Decisión del 29-nov: `hikari@hikaricandlesandco.com` es el único correo (panel
 1. Jorge descarga un respaldo fresco de producción (cPanel → Backup) a `C:\HikariProd`, fuera del repo.
 2. Se importa en una base local nueva (`hikari_prodcopy2`) y se corre ahí lo mismo que hará el script: `migrate`, los dos seeders, `optimize`.
 3. Se revisan catálogo, checkout, panel, Venta rápida y el código QR con esa base.
-4. Se confirma qué correos tienen los 3 usuarios de producción. Si ninguno es `hikari@hikaricandlesandco.com`, se da de alta ese usuario para Charlotte (ella pone su contraseña).
+4. ✅ 29-nov: migraciones, seeders, catálogo, checkout, panel y cambio de cuentas probados en `hikari_prodcopy2` (respaldo del 24-nov).
 
 Ya se ensayaron antes 11 de las 17 migraciones. Este ensayo cubre las 17 juntas; así se encontró y corrigió el orden de `add_delivery_to_orders` (commit `44037d0`).
 
@@ -76,9 +76,16 @@ Genera `dist\hikari-<commit>.zip` (carpetas `Hikari\` y `public_html\`), sin `st
 5. Subir `neubox-deploy.sh` a `~/`, borrar `~/deploy.lock` si existe y crear el cron `* * * * * bash ~/neubox-deploy.sh`.
 6. Al minuto revisar `~/deploy-*.log`: debe terminar en `== OK ==` y el preflight sin ✗ (las ! de Facturama pueden esperar). **Borrar el cron.**
    - Si el log muestra un PHP menor a 8.2, en el cron poner `PHP=/opt/cpanel/ea-php82/root/usr/bin/php bash ~/neubox-deploy.sh` y repetir.
-7. Cron permanente de `fase-6-deploy.md` §7 (`schedule:run` cada minuto).
-8. Stripe live → webhook `https://hikaricandlesandco.com/stripe/webhook` con los eventos de §4.7 de `fase-6-deploy.md`. Copiar el `whsec_…` al `.env` y correr `config:cache` con otro cron de una vez.
-9. Pruebas en vivo:
+7. 🔒 **Cuentas** (phpMyAdmin → `users`). Ya no hay registro público. Revisar primero que los ids sigan siendo: 2 = Jorge, 3 = cuenta de prueba, 4 = Charlotte (respaldo del 24-nov). Luego:
+   ```sql
+   UPDATE users SET email = 'hikari@hikaricandlesandco.com', role = 'admin' WHERE id = 4;
+   UPDATE users SET role = 'admin' WHERE id = 2;
+   DELETE FROM users WHERE id = 3;
+   ```
+   Charlotte pone su contraseña en `https://hikaricandlesandco.com/forgot-password` (le llega a `hikari@`) y la anota. Ensayado en `hikari_prodcopy2`.
+8. Cron permanente de `fase-6-deploy.md` §7 (`schedule:run` cada minuto).
+9. Stripe live → webhook `https://hikaricandlesandco.com/stripe/webhook` con los eventos de §4.7 de `fase-6-deploy.md`. Copiar el `whsec_…` al `.env` y correr `config:cache` con otro cron de una vez.
+10. Pruebas en vivo:
    - compra real pequeña con tarjeta → pedido pagado en el panel, correo recibido → reembolso desde Stripe → pedido «Reembolsado»;
    - pedido "recoger en local" y uno a domicilio;
    - Charlotte entra al panel; Venta rápida abre y cierra un evento de prueba (se anula la venta);

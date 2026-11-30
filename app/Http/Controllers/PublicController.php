@@ -38,7 +38,6 @@ class PublicController extends Controller
 
         return Inertia::render('Welcome', [
             'canLogin' => Route::has('login'),
-            'canRegister' => Route::has('register'),
             'products' => $featuredProducts,
             'categories' => $categories,
         ]);
