@@ -124,11 +124,11 @@ Commit revisado: `88bd833` → corregido hasta `d859108`. Alcance: preflight con
 | 9 | **Alta** | Filament 5.11.2 con 18 avisos publicados el 28-nov (saltar la autorización de acciones, XSS en RichEditor, revelar correos en el login, etc.) | ✅ Filament 5.12.3 (`c5548a9`) |
 | 10 | Media | Inyección de Markdown en correos: un nombre como `[Verifica tu cuenta](https://…)` llegaba como enlace real al correo de Charlotte (phishing con su propia marca) | ✅ `@md()` escapa datos del cliente (`d859108`) |
 | 11 | Media | Spam de pedidos: el envío nacional crea el pedido y manda correo sin pago; con 10/min por IP eran hasta 14,400 al día | ✅ además 50 por día por IP (`d508d56`) |
-| 12 | Media | `/forgot-password` (Breeze) sigue público: confirma qué correos son del panel y manda correos de restablecimiento a quien sea. También quedan `/login`, `/dashboard` y `/profile` de Breeze sin uso | Abierto: quitar (borra archivos, requiere aprobación) |
+| 12 | Media | `/forgot-password` (Breeze) sigue público: confirma qué correos son del panel y manda correos de restablecimiento a quien sea. También quedan `/login`, `/dashboard` y `/profile` de Breeze sin uso | ✅ Quitadas; `/login` lleva al panel (30-nov) |
 | 13 | Baja | `/pedido/confirmado?session_id[]=1` daba error 500 | ✅ 404 (`8aba2f1`) |
 | 14 | Info | `X-Powered-By` seguía saliendo (lo pone PHP, no Laravel) | ✅ `header_remove` (`8aba2f1`) |
 
-Siguen abiertos de la auditoría anterior: #5 (`ADMIN_EMAILS`, se resuelve con #12) y #7 (CSP).
+Con #12 también se cierra #5: ya no existe `/profile` para cambiar el correo. Sigue abierto #7 (CSP).
 
 ## Recomendaciones después del deploy
 

@@ -7,7 +7,6 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Size;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 class PublicController extends Controller
@@ -37,7 +36,6 @@ class PublicController extends Controller
             ->get();
 
         return Inertia::render('Welcome', [
-            'canLogin' => Route::has('login'),
             'products' => $featuredProducts,
             'categories' => $categories,
         ]);
@@ -141,13 +139,6 @@ class PublicController extends Controller
     public function cart()
     {
         return Inertia::render('Cart');
-    }
-
-    /* DASHBOARD */
-
-    public function dashboard()
-    {
-        return Inertia::render('Dashboard');
     }
 
     public function conocenos()

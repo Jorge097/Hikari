@@ -3,7 +3,6 @@
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\InvoiceRequestController;
 use App\Http\Controllers\MetaCatalogController;
-use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\StripeWebhookController;
 use Illuminate\Support\Facades\Route;
@@ -67,23 +66,6 @@ Route::post('/factura', [InvoiceRequestController::class, 'store'])->middleware(
 // Sin CSRF (ver bootstrap/app.php); se valida la firma
 Route::post('/stripe/webhook', StripeWebhookController::class)->name('stripe.webhook');
 
-/* USUARIO AUTENTICADO */
-
-Route::get('/dashboard', [PublicController::class, 'dashboard'])
-    ->middleware(['auth', 'verified'])
-    ->name('dashboard');
-
-Route::middleware('auth')->group(function () {
-
-    Route::get('/profile', [ProfileController::class, 'edit'])
-        ->name('profile.edit');
-
-    Route::patch('/profile', [ProfileController::class, 'update'])
-        ->name('profile.update');
-
-    Route::delete('/profile', [ProfileController::class, 'destroy'])
-        ->name('profile.destroy');
-
-});
+/* ACCESO (solo el panel) */
 
 require __DIR__.'/auth.php';
