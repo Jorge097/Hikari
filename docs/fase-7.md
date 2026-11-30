@@ -11,7 +11,7 @@ Hecha el 26-nov-2026, solo en local (sin push ni deploy).
 | Reembolsos de Stripe | El webhook escucha `refund.created`, `refund.updated` y `refund.failed`. Cada `re_…` es un pago tipo reembolso; uno total deja el pedido en Reembolsado. |
 | Folios demo | `DemoSalesSeeder` crea del más antiguo al más reciente. |
 | 7.7 Teléfonos | Desde `HIKARI_WHATSAPP_SALES` (ya estaba). |
-| Seeder, títulos, SQLite | Ya estaban (commit aee146f). |
+| Seeder, títulos, SQLite | Ya estaban (commit 621dc79). |
 | Correo de facturación | `HIKARI_BILLING_EMAIL`: aparece en términos y es la respuesta de los correos de factura. |
 | **Venta rápida** | Página del panel para bazares (ver abajo). |
 

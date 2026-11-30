@@ -27,7 +27,7 @@ Decisión del 29-nov: `hikari@hikaricandlesandco.com` es el único correo (panel
 3. Se revisan catálogo, checkout, panel, Venta rápida y el código QR con esa base.
 4. ✅ 29-nov: migraciones, seeders, catálogo, checkout, panel y cambio de cuentas probados en `hikari_prodcopy2` (respaldo del 24-nov).
 
-Ya se ensayaron antes 11 de las 17 migraciones. Este ensayo cubre las 17 juntas; así se encontró y corrigió el orden de `add_delivery_to_orders` (commit `44037d0`).
+Ya se ensayaron antes 11 de las 17 migraciones. Este ensayo cubre las 17 juntas; así se encontró y corrigió el orden de `add_delivery_to_orders` (commit `c4935cb`).
 
 ## 3. `.env` de producción (se arma en local, no se versiona)
 

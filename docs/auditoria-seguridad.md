@@ -1,6 +1,6 @@
 # Auditoría de seguridad (29-nov-2026)
 
-Commit revisado: `007db85`. Alcance: código de la app, dependencias, historial de git, `.env` de producción en borrador y el sitio publicado hoy (solo lectura).
+Commit revisado: `6a88440`. Alcance: código de la app, dependencias, historial de git, `.env` de producción en borrador y el sitio publicado hoy (solo lectura).
 
 No cubre: Semgrep (no está instalado en esta máquina), pruebas de intrusión activas, configuración interna del servidor de Neubox ni del panel de Stripe.
 
@@ -72,7 +72,7 @@ La cabecera viene del servidor, no de Laravel. Se apaga con `expose_php = Off` e
 ## Lo que está bien
 
 - **Panel:** todas las políticas niegan por defecto y solo el admin escribe; el contador solo consulta ventas. Venta rápida y Código QR exigen admin.
-- **Registro público cerrado** (commit `007db85`).
+- **Registro público cerrado** (commit `6a88440`).
 - **Precios:** el pedido se arma con precios del catálogo, nunca con los del navegador; se validan aroma, tamaño y color contra el producto.
 - **Webhook:** idempotente (`stripe_events`), solo marca pagado con `payment_status = paid` y guarda el monto que reporta Stripe.
 - **Página de pedido confirmado:** se busca por el id de sesión de Stripe (no adivinable) y muestra solo folio, estado y total.
@@ -86,7 +86,7 @@ La cabecera viene del servidor, no de Laravel. Se apaga con `expose_php = Off` e
 
 # Auditoría completa previa al deploy (30-nov-2026)
 
-Commit revisado: `88bd833` → corregido hasta `d859108`. Alcance: preflight con el `.env` de producción (base `hikari_prodcopy2`), login real al SMTP sin enviar correo, cuenta y webhook de Stripe (solo lectura), dependencias, revisión de código y ataques en vivo contra el servidor local. No incluye ataques contra producción ni Neubox.
+Commit revisado: `e66a21c` → corregido hasta `650f1f0`. Alcance: preflight con el `.env` de producción (base `hikari_prodcopy2`), login real al SMTP sin enviar correo, cuenta y webhook de Stripe (solo lectura), dependencias, revisión de código y ataques en vivo contra el servidor local. No incluye ataques contra producción ni Neubox.
 
 ## Estado funcional
 
@@ -121,12 +121,12 @@ Commit revisado: `88bd833` → corregido hasta `d859108`. Alcance: preflight con
 
 | # | Severidad | Hallazgo | Estado |
 |---|---|---|---|
-| 9 | **Alta** | Filament 5.11.2 con 18 avisos publicados el 28-nov (saltar la autorización de acciones, XSS en RichEditor, revelar correos en el login, etc.) | ✅ Filament 5.12.3 (`c5548a9`) |
-| 10 | Media | Inyección de Markdown en correos: un nombre como `[Verifica tu cuenta](https://…)` llegaba como enlace real al correo de Charlotte (phishing con su propia marca) | ✅ `@md()` escapa datos del cliente (`d859108`) |
-| 11 | Media | Spam de pedidos: el envío nacional crea el pedido y manda correo sin pago; con 10/min por IP eran hasta 14,400 al día | ✅ además 50 por día por IP (`d508d56`) |
+| 9 | **Alta** | Filament 5.11.2 con 18 avisos publicados el 28-nov (saltar la autorización de acciones, XSS en RichEditor, revelar correos en el login, etc.) | ✅ Filament 5.12.3 (`ad6a0c9`) |
+| 10 | Media | Inyección de Markdown en correos: un nombre como `[Verifica tu cuenta](https://…)` llegaba como enlace real al correo de Charlotte (phishing con su propia marca) | ✅ `@md()` escapa datos del cliente (`650f1f0`) |
+| 11 | Media | Spam de pedidos: el envío nacional crea el pedido y manda correo sin pago; con 10/min por IP eran hasta 14,400 al día | ✅ además 50 por día por IP (`3b33343`) |
 | 12 | Media | `/forgot-password` (Breeze) sigue público: confirma qué correos son del panel y manda correos de restablecimiento a quien sea. También quedan `/login`, `/dashboard` y `/profile` de Breeze sin uso | ✅ Quitadas; `/login` lleva al panel (30-nov) |
-| 13 | Baja | `/pedido/confirmado?session_id[]=1` daba error 500 | ✅ 404 (`8aba2f1`) |
-| 14 | Info | `X-Powered-By` seguía saliendo (lo pone PHP, no Laravel) | ✅ `header_remove` (`8aba2f1`) |
+| 13 | Baja | `/pedido/confirmado?session_id[]=1` daba error 500 | ✅ 404 (`e56d2d6`) |
+| 14 | Info | `X-Powered-By` seguía saliendo (lo pone PHP, no Laravel) | ✅ `header_remove` (`e56d2d6`) |
 
 Con #12 también se cierra #5: ya no existe `/profile` para cambiar el correo. Sigue abierto #7 (CSP).
 
