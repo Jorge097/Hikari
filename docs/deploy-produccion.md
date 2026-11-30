@@ -18,7 +18,7 @@ Cada 🔒 necesita el "sí" de Jorge en el momento. Neubox no tiene SSH ni Termi
 | Tarifa de envío local (Torreón, Gómez, Lerdo) y nacional | Charlotte | No: sin tarifa se cotiza por WhatsApp |
 | Cuenta `hikari@hikaricandlesandco.com` en cPanel y su contraseña SMTP | Jorge | Correos de pedido y reporte |
 
-Decisión del 29-nov: `hikari@hikaricandlesandco.com` es el único correo (panel de Charlotte, contacto, facturas y reporte). Las facturas se hacen a mano en el portal del SAT: Facturama no se configura y el preflight lo marca solo como aviso.
+Decisión del 29-nov: `hikari@hikaricandlesandco.com` es el único correo (panel de Charlotte, contacto, facturas y reporte). Las facturas se hacen a mano en el portal del SAT: Facturama no se configura y el preflight lo marca solo como aviso. Cuando un cliente pide factura llega un aviso a `hikari@`; ya emitida, en el panel (Facturas → Marcar como emitida) se captura su UUID.
 
 ## 2. Ensayo local 🔒
 

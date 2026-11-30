@@ -13,7 +13,7 @@ trait InvoicingFixtures
 
     protected function setUpInvoicing(): void
     {
-        config(['hikari.invoicing.expedition_place' => '27000']);
+        config(['hikari.invoicing.expedition_place' => '27000', 'services.facturama.user' => 'pac', 'services.facturama.password' => 'pac']);
         $this->pac = new FakeInvoiceProvider;
         $this->app->instance(InvoiceProvider::class, $this->pac);
     }
