@@ -3,6 +3,7 @@
 namespace Tests\Feature\Invoicing;
 
 use App\Enums\InvoiceStatus;
+use App\Mail\InvoiceRequested;
 use App\Models\Invoice;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -77,5 +78,28 @@ class InvoiceRequestTest extends TestCase
         }
 
         $this->post('/factura', [])->assertStatus(429);
+    }
+
+    public function test_avisa_al_correo_de_contacto(): void
+    {
+        config(['hikari.privacy.email' => 'hikari@example.com']);
+        $this->paidOrder();
+
+        $this->post('/factura', $this->payload());
+
+        Mail::assertQueued(InvoiceRequested::class, fn (InvoiceRequested $mail) => $mail->hasTo('hikari@example.com')
+            && str_contains($mail->panelUrl, '/panel_hikari/invoices/'));
+        // El RFC no viaja en el aviso
+        $this->assertStringNotContainsString('LOPA800101AB1', (new InvoiceRequested(Invoice::sole(), 'https://x'))->render());
+    }
+
+    public function test_pedido_ajeno_no_avisa(): void
+    {
+        config(['hikari.privacy.email' => 'hikari@example.com']);
+        $this->paidOrder();
+
+        $this->post('/factura', $this->payload(['email' => 'otro@example.com']));
+
+        Mail::assertNotQueued(InvoiceRequested::class);
     }
 }

@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Filament\Admin\Resources\Invoices\InvoiceResource;
 use App\Http\Requests\InvoiceRequestForm;
+use App\Mail\InvoiceRequested;
 use App\Models\Order;
 use App\Services\Invoicing\InvoiceService;
 use App\Support\SatCatalogs;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -34,7 +37,12 @@ class InvoiceRequestController extends Controller
             return back()->withErrors(['folio' => 'No encontramos un pedido con ese folio y correo.']);
         }
 
-        $invoices->request($order, $data);
+        $invoice = $invoices->request($order, $data);
+
+        // Aviso al correo de contacto para emitirla a mano
+        if ($to = config('hikari.privacy.email')) {
+            Mail::to($to)->queue(new InvoiceRequested($invoice, InvoiceResource::getUrl('view', ['record' => $invoice], panel: 'admin')));
+        }
 
         return redirect()->route('invoice.request')
             ->with('message', "Recibimos tu solicitud de factura del pedido {$order->folio}. Te la enviaremos por correo.");
