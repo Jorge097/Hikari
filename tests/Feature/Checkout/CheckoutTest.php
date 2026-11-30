@@ -285,12 +285,26 @@ class CheckoutTest extends TestCase
             ->assertSee('HK-001');
 
         $this->get('/pedido/confirmado?session_id=cs_otra')->assertNotFound();
+        $this->get('/pedido/confirmado?session_id[]=1')->assertNotFound();
+        $this->get('/pedido/confirmado')->assertNotFound();
     }
 
     public function test_limite_de_intentos(): void
     {
         for ($i = 0; $i < 10; $i++) {
             $this->post('/checkout', ['items' => []]);
+        }
+
+        $this->post('/checkout', ['items' => []])->assertStatus(429);
+    }
+
+    public function test_limite_diario_por_ip(): void
+    {
+        $this->travelTo(now()->startOfDay());
+
+        for ($i = 0; $i < 50; $i++) {
+            $this->post('/checkout', ['items' => []]);
+            $this->travel(2)->minutes();
         }
 
         $this->post('/checkout', ['items' => []])->assertStatus(429);

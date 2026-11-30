@@ -95,9 +95,13 @@ class CheckoutController extends Controller
 
     public function success(Request $request): Response
     {
+        // session_id[]=… daba error 500
+        $sessionId = $request->query('session_id');
+        abort_unless(is_string($sessionId) && $sessionId !== '', 404);
+
         $payment = Payment::with('order')
             ->where('provider', 'stripe')
-            ->where('reference', (string) $request->query('session_id'))
+            ->where('reference', $sessionId)
             ->first();
 
         abort_unless($payment, 404);

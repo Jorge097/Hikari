@@ -18,6 +18,10 @@ class SecurityHeaders
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
         $response->headers->remove('X-Powered-By');
+        // PHP la agrega por su cuenta (expose_php)
+        if (! headers_sent()) {
+            header_remove('X-Powered-By');
+        }
 
         // HSTS solo en producción con HTTPS
         if (app()->isProduction() && $request->isSecure()) {
