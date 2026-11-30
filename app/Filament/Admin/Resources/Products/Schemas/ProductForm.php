@@ -72,6 +72,8 @@ class ProductForm
                 FileUpload::make('image')
                     ->label('Imagen')
                     ->image()
+                    // Sin SVG: puede llevar código y se sirve desde el mismo dominio
+                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                     ->disk('public')
                     ->directory('products')
                     ->visibility('public')
