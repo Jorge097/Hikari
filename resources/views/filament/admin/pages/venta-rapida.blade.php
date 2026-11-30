@@ -250,12 +250,13 @@
             </div>
 
             @if ($picking = $this->picking)
-                {{-- Elegir aroma y tamaño --}}
+                @php($inCart = collect($cart)->where('product_id', $picking->id))
+                {{-- Elegir aroma y tamaño; queda abierto para agregar varios --}}
                 <div class="vr-sheet" wire:click.self="cancelPick" role="dialog" aria-modal="true" aria-labelledby="vr-pick-title">
                     <div class="vr-card vr-sheet-body" style="display:grid;gap:1rem">
                         <div class="vr-between">
                             <h3 id="vr-pick-title" style="font-size:1.2rem;font-weight:900">{{ $picking->name }}</h3>
-                            <button type="button" class="vr-ghost" wire:click="cancelPick">Cerrar</button>
+                            <button type="button" class="vr-ghost" wire:click="cancelPick">{{ $inCart->isNotEmpty() ? 'Listo' : 'Cerrar' }}</button>
                         </div>
 
                         @if ($picking->hasSizeOptions())
@@ -291,6 +292,13 @@
                                 </div>
                                 @error('pickOption') <p class="vr-danger" style="margin-top:.4rem">{{ $message }}</p> @enderror
                             </div>
+                        @endif
+
+                        @if ($inCart->isNotEmpty())
+                            <p class="vr-mute" role="status" aria-live="polite">
+                                En el carrito:
+                                <strong style="color:inherit">{{ $inCart->map(fn ($line) => trim($line['scent'].' '.($line['option'] ?? '')).' ×'.$line['quantity'])->join(', ') }}</strong>
+                            </p>
                         @endif
 
                         <button type="button" class="vr-charge" wire:click="addToCart" @disabled(! $pickScent || ($picking->hasOption() && ! $pickOption))>

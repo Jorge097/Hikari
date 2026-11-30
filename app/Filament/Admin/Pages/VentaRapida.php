@@ -244,7 +244,7 @@ class VentaRapida extends Page
             ];
         }
 
-        $this->pickingId = null;
+        // Sigue abierto para agregar otros aromas rápido
         $this->resetErrorBag();
     }
 

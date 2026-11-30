@@ -9,6 +9,7 @@ use App\Enums\UserRole;
 use App\Filament\Admin\Pages\VentaRapida;
 use App\Models\Order;
 use App\Models\SalesEvent;
+use App\Models\Scent;
 use App\Models\Stock;
 use App\Models\User;
 use App\Services\QuickSaleService;
@@ -183,5 +184,26 @@ class QuickSaleTest extends TestCase
         $this->actingAs(User::factory()->create(['email' => 'admin@hikari.test']));
 
         $this->get('/panel_hikari/venta-rapida')->assertOk()->assertSee('Abrir evento');
+    }
+
+    public function test_selector_queda_abierto_para_varios_aromas(): void
+    {
+        Scent::create(['name' => 'Canela', 'is_active' => true]);
+        $this->actingAs(User::factory()->create(['email' => 'admin@hikari.test']));
+
+        Livewire::test(VentaRapida::class)
+            ->set('eventName', 'Bazar')
+            ->call('openEvent')
+            ->call('pick', $this->vela->id)
+            ->set('pickScent', 'Vainilla')
+            ->call('addToCart')
+            ->assertSet('pickingId', $this->vela->id)
+            ->set('pickScent', 'Canela')
+            ->call('addToCart')
+            ->assertSee('Vainilla ×1, Canela ×1')
+            ->assertSee('Listo')
+            ->call('cancelPick')
+            ->assertSet('pickingId', null)
+            ->assertCount('cart', 2);
     }
 }
