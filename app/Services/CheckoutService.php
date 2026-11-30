@@ -29,8 +29,11 @@ class CheckoutService
         $address = $method->needsAddress();
 
         return DB::transaction(function () use ($data, $items, $method, $shipping, $address) {
+            // Cliente existente: no se cambia su ficha (cualquiera puede escribir un correo ajeno)
             $customer = Customer::firstOrNew(['email' => strtolower($data['email'])]);
-            $customer->fill(['name' => $data['name'], 'phone' => $data['phone']])->save();
+            $customer->name = $customer->name ?: $data['name'];
+            $customer->phone = $customer->phone ?: $data['phone'];
+            $customer->save();
 
             $order = $customer->orders()->create([
                 'origin' => OrderOrigin::Web,

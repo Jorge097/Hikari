@@ -23,7 +23,7 @@ class CheckoutTest extends TestCase
         parent::setUp();
 
         $this->seedCatalog();
-        config(['services.stripe.secret' => 'sk_test_fake', 'hikari.shipping_national_cents' => 15000]);
+        config(['services.stripe.secret' => 'sk_test_fake', 'services.stripe.webhook_secret' => 'whsec_test', 'hikari.shipping_national_cents' => 15000]);
         $this->gateway = new FakePaymentGateway;
         $this->app->instance(PaymentGateway::class, $this->gateway);
     }
@@ -223,11 +223,23 @@ class CheckoutTest extends TestCase
     public function test_cliente_existente_se_reutiliza_por_correo(): void
     {
         $this->post('/checkout', $this->checkoutData());
-        $this->post('/checkout', $this->checkoutData(['email' => 'ANA@example.com', 'phone' => '8719999999']));
+        // Otro pedido con el mismo correo no cambia la ficha del cliente
+        $this->post('/checkout', $this->checkoutData(['email' => 'ANA@example.com', 'name' => 'Otra', 'phone' => '8719999999']));
 
         $this->assertSame(2, Order::count());
         $this->assertSame(1, Order::query()->distinct()->count('customer_id'));
-        $this->assertSame('8719999999', Order::latest('id')->first()->customer->phone);
+        $last = Order::latest('id')->first();
+        $this->assertSame('Ana López', $last->customer->name);
+        $this->assertSame('8711234567', $last->customer->phone);
+        $this->assertSame('8719999999', $last->shipping_phone);
+    }
+
+    public function test_sin_secreto_del_webhook_no_hay_pagos_en_linea(): void
+    {
+        config(['services.stripe.webhook_secret' => null]);
+
+        $this->post('/checkout', $this->checkoutData())->assertSessionHasErrors('payment');
+        $this->assertSame(0, Order::count());
     }
 
     public function test_pagina_de_confirmacion(): void
