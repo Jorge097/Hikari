@@ -71,6 +71,15 @@ class StripeWebhookTest extends TestCase
         $this->assertSame(OrderStatus::Pendiente, $this->order->refresh()->status);
     }
 
+    public function test_sin_secreto_no_acepta_eventos_firmados_con_llave_vacia(): void
+    {
+        config(['services.stripe.webhook_secret' => null]);
+
+        $this->sendEvent('checkout.session.completed', [], secret: '')->assertStatus(503);
+
+        $this->assertSame(OrderStatus::Pendiente, $this->order->refresh()->status);
+    }
+
     public function test_pago_con_tarjeta_marca_pagado_y_envia_correo(): void
     {
         $this->sendEvent('checkout.session.completed', [])->assertOk();

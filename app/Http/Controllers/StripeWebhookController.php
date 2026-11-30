@@ -21,12 +21,19 @@ class StripeWebhookController extends Controller
 {
     public function __invoke(Request $request): Response
     {
+        // Sin secreto cualquiera podría firmar (HMAC con llave vacía)
+        $secret = (string) config('services.stripe.webhook_secret');
+
+        if ($secret === '') {
+            return response('Webhook no configurado', 503);
+        }
+
         // Verifica la firma de Stripe
         try {
             $event = Webhook::constructEvent(
                 $request->getContent(),
                 (string) $request->header('Stripe-Signature'),
-                (string) config('services.stripe.webhook_secret'),
+                $secret,
             );
         } catch (SignatureVerificationException|\UnexpectedValueException) {
             return response('Firma inválida', 400);

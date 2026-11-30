@@ -103,6 +103,7 @@ class CheckoutController extends Controller
 
     private function stripeConfigured(): bool
     {
-        return filled(config('services.stripe.secret'));
+        // Sin el secreto del webhook los pagos no se confirmarían de forma segura
+        return filled(config('services.stripe.secret')) && filled(config('services.stripe.webhook_secret'));
     }
 }
