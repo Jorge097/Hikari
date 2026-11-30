@@ -15,7 +15,7 @@ Cada 🔒 necesita el "sí" de Jorge en el momento. Neubox no tiene SSH ni Termi
 | Qué | Quién | Bloquea |
 |---|---|---|
 | Llaves live de Stripe (`sk_live_…`); el `whsec_…` sale al crear el webhook (paso 5.9) | Charlotte | Pagos en línea |
-| Tarifa de envío local (Torreón, Gómez, Lerdo) y nacional | Charlotte | No: sin tarifa se cotiza por WhatsApp |
+| ✅ Domicilio en Torreón, Gómez y Lerdo: $50 fijo (30-nov). Nacional: se cotiza por WhatsApp (envia.com) | Charlotte | — |
 | Cuenta `hikari@hikaricandlesandco.com` en cPanel y su contraseña SMTP | Jorge | Correos de pedido y reporte |
 
 Decisión del 29-nov: `hikari@hikaricandlesandco.com` es el único correo (panel de Charlotte, contacto, facturas y reporte). Las facturas se hacen a mano en el portal del SAT: Facturama no se configura y el preflight lo marca solo como aviso. Cuando un cliente pide factura llega un aviso a `hikari@`; ya emitida, en el panel (Facturas → Marcar como emitida) se captura su UUID.
@@ -51,8 +51,8 @@ HIKARI_PRIVACY_ADDRESS="Torreón, Coahuila, México"
 HIKARI_PRIVACY_EMAIL=hikari@hikaricandlesandco.com
 HIKARI_WHATSAPP_SALES=<WhatsApp de ventas>
 
-HIKARI_SHIPPING_LOCAL_CENTS=<tarifa local × 100, o 0 = cotizar>
-HIKARI_SHIPPING_NATIONAL_CENTS=<tarifa nacional × 100, o 0 = cotizar>
+HIKARI_SHIPPING_LOCAL_CENTS=5000          # $50 fijo; la idea es que recojan en el local
+HIKARI_SHIPPING_NATIONAL_CENTS=0          # se cotiza por WhatsApp
 HIKARI_FREE_SHIPPING_FROM_CENTS=250000
 
 STRIPE_SECRET=sk_live_…
