@@ -8,12 +8,12 @@ No cubre: Semgrep (no está instalado en esta máquina), pruebas de intrusión a
 
 | # | Severidad | Hallazgo | Estado |
 |---|---|---|---|
-| 1 | **Alta** | El webhook de Stripe acepta firmas si `STRIPE_WEBHOOK_SECRET` está vacío | Abierto |
-| 2 | Media | 7 avisos de seguridad en 5 dependencias PHP | Abierto |
+| 1 | **Alta** | El webhook de Stripe acepta firmas si `STRIPE_WEBHOOK_SECRET` está vacío | ✅ Corregido |
+| 2 | Media | 7 avisos de seguridad en 5 dependencias PHP | ✅ Corregido |
 | 3 | Media | Archivos sueltos públicos en producción (`build.zip`, `Enlace.php`) | Se quitan en el deploy (paso 5.4) |
-| 4 | Baja | El checkout sobrescribe nombre y teléfono de un cliente existente | Abierto |
+| 4 | Baja | El checkout sobrescribe nombre y teléfono de un cliente existente | ✅ Corregido |
 | 5 | Baja | Acceso de admin por `ADMIN_EMAILS` + cambio de correo en `/profile` | Abierto |
-| 6 | Baja | Se aceptan imágenes SVG al subir fotos de producto | Abierto |
+| 6 | Baja | Se aceptan imágenes SVG al subir fotos de producto | ✅ Corregido |
 | 7 | Baja | Sin `Content-Security-Policy` | Recomendación |
 | 8 | Info | El servidor anuncia la versión de PHP (`X-Powered-By: PHP/8.2.36`) | Recomendación |
 
