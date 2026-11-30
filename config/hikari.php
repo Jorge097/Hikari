@@ -12,6 +12,9 @@ return [
     'shipping_national_cents' => (int) env('HIKARI_SHIPPING_NATIONAL_CENTS', 0),
     'shipping_local_cents' => (int) env('HIKARI_SHIPPING_LOCAL_CENTS', 0),
 
+    // CP del domicilio local (Torreón, Gómez Palacio y Lerdo); fuera de estos, envío nacional
+    'local_postal_codes' => env('HIKARI_LOCAL_POSTAL_CODES', '27000-27439,35000-35199'),
+
     // Envío gratis desde este subtotal (0 = nunca)
     'free_shipping_from_cents' => (int) env('HIKARI_FREE_SHIPPING_FROM_CENTS', 250000),
 

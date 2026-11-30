@@ -6,9 +6,11 @@ use App\Enums\DeliveryMethod;
 use App\Enums\OrderOrigin;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Mail\OrderNeedsShippingQuote;
 use App\Models\Order;
 use App\Services\Payments\PaymentGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Tests\Fakes\FakePaymentGateway;
 use Tests\TestCase;
 
@@ -97,21 +99,52 @@ class CheckoutTest extends TestCase
         $this->assertSame(138000, $order->total_cents);
     }
 
-    public function test_envio_nacional_sin_tarifa_no_se_cobra_en_linea(): void
+    public function test_envio_nacional_sin_tarifa_queda_pendiente_y_avisa(): void
     {
-        config(['hikari.shipping_national_cents' => 0]);
+        Mail::fake();
+        // Sin Stripe también se registra: no se cobra en línea
+        config(['hikari.shipping_national_cents' => 0, 'services.stripe.secret' => null, 'hikari.privacy.email' => 'hikari@example.com']);
 
-        $this->post('/checkout', $this->checkoutData([
+        $response = $this->post('/checkout', $this->checkoutData([
             'delivery' => 'nacional',
+            'pickup_branch_id' => null,
             'shipping_address' => 'Av. Juárez 100, Centro',
-            'shipping_city' => 'Torreón',
-            'shipping_state' => 'Coahuila',
-            'shipping_postal_code' => '27000',
-        ]))->assertSessionHasErrors('delivery');
+            'shipping_city' => 'Monterrey',
+            'shipping_state' => 'Nuevo León',
+            'shipping_postal_code' => '64000',
+        ]))->assertSessionHasNoErrors();
 
-        $this->assertSame(0, Order::count());
+        $order = Order::sole();
+        $this->assertSame(DeliveryMethod::Nacional, $order->delivery_method);
+        $this->assertSame(OrderStatus::Pendiente, $order->status);
+        $this->assertSame(0, $order->shipping_cents);
+        $this->assertSame(0, $order->payments()->count());
 
-        $this->get('/checkout')->assertInertia(fn ($page) => $page->where('shippingRates.nacional', 0)->has('branches', 1));
+        Mail::assertQueued(OrderNeedsShippingQuote::class, fn ($mail) => $mail->hasTo('hikari@example.com') && $mail->order->is($order));
+
+        // Página de recibido solo con el enlace firmado
+        $this->get($response->headers->get('Location'))
+            ->assertInertia(fn ($page) => $page->component('CheckoutSuccess')->where('order.folio', $order->folio)->where('shippingQuote', true));
+        $this->get('/pedido/recibido/'.$order->folio)->assertForbidden();
+    }
+
+    public function test_domicilio_fuera_de_la_laguna_se_vuelve_nacional(): void
+    {
+        Mail::fake();
+        config(['hikari.shipping_local_cents' => 5000, 'hikari.shipping_national_cents' => 0]);
+        $data = ['delivery' => 'domicilio', 'pickup_branch_id' => null, 'shipping_address' => 'Calle 1, Centro', 'shipping_city' => 'Saltillo'];
+
+        $this->post('/checkout', $this->checkoutData($data + ['shipping_postal_code' => '25000']))->assertSessionHasNoErrors();
+
+        $order = Order::sole();
+        $this->assertSame(DeliveryMethod::Nacional, $order->delivery_method);
+        $this->assertSame(0, $order->shipping_cents);
+        Mail::assertQueued(OrderNeedsShippingQuote::class);
+
+        // Gómez Palacio y Lerdo sí son locales
+        $this->assertTrue(DeliveryMethod::isLocalPostalCode('35000'));
+        $this->assertTrue(DeliveryMethod::isLocalPostalCode('35150'));
+        $this->assertFalse(DeliveryMethod::isLocalPostalCode('64000'));
     }
 
     public function test_recoger_en_local_guarda_el_local_sin_costo(): void
@@ -138,10 +171,10 @@ class CheckoutTest extends TestCase
         $data = ['delivery' => 'domicilio', 'pickup_branch_id' => null];
 
         $this->post('/checkout', $this->checkoutData($data))
-            ->assertSessionHasErrors(['shipping_address', 'shipping_city'])
-            ->assertSessionDoesntHaveErrors(['shipping_state', 'shipping_postal_code']);
+            ->assertSessionHasErrors(['shipping_address', 'shipping_city', 'shipping_postal_code'])
+            ->assertSessionDoesntHaveErrors(['shipping_state']);
 
-        $this->post('/checkout', $this->checkoutData($data + ['shipping_address' => 'Calle 1, Centro', 'shipping_city' => 'Torreón']));
+        $this->post('/checkout', $this->checkoutData($data + ['shipping_address' => 'Calle 1, Centro', 'shipping_city' => 'Torreón', 'shipping_postal_code' => '27000']));
 
         $order = Order::sole();
         $this->assertSame(DeliveryMethod::Domicilio, $order->delivery_method);
@@ -153,7 +186,7 @@ class CheckoutTest extends TestCase
     public function test_domicilio_sin_tarifa_solo_desde_envio_gratis(): void
     {
         config(['hikari.shipping_local_cents' => 0]);
-        $data = ['delivery' => 'domicilio', 'shipping_address' => 'Calle 1, Centro', 'shipping_city' => 'Torreón'];
+        $data = ['delivery' => 'domicilio', 'shipping_address' => 'Calle 1, Centro', 'shipping_city' => 'Torreón', 'shipping_postal_code' => '27000'];
 
         // $1,230: se cotiza por WhatsApp
         $this->post('/checkout', $this->checkoutData($data))->assertSessionHasErrors('delivery');

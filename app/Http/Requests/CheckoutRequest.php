@@ -32,7 +32,8 @@ class CheckoutRequest extends FormRequest
             'shipping_address' => [Rule::requiredIf(fn () => (bool) $method()?->needsAddress()), 'nullable', 'string', 'max:500'],
             'shipping_city' => [Rule::requiredIf(fn () => (bool) $method()?->needsAddress()), 'nullable', 'string', 'max:100'],
             'shipping_state' => [Rule::requiredIf($national), 'nullable', 'string', 'max:100'],
-            'shipping_postal_code' => [Rule::requiredIf($national), 'nullable', 'digits:5'],
+            // Con el CP se sabe si el domicilio está en La Laguna
+            'shipping_postal_code' => [Rule::requiredIf(fn () => (bool) $method()?->needsAddress()), 'nullable', 'digits:5'],
             'required_date' => ['nullable', 'date', 'after_or_equal:today'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'privacy_accepted' => ['accepted'],

@@ -17,7 +17,7 @@ class CheckoutService
     public function createOrder(array $data): Order
     {
         $items = $this->resolveItems($data['items']);
-        $method = DeliveryMethod::from($data['delivery']);
+        $method = $this->deliveryMethod($data);
         $subtotal = (int) collect($items)->sum(fn ($item) => $item['unit_price_cents'] * $item['quantity']);
         $shipping = $method->shippingCents($subtotal);
 
@@ -58,6 +58,16 @@ class CheckoutService
 
             return $order->refresh();
         });
+    }
+
+    // Domicilio con CP fuera de La Laguna se registra como envío nacional
+    public function deliveryMethod(array $data): DeliveryMethod
+    {
+        $method = DeliveryMethod::from($data['delivery']);
+
+        return $method === DeliveryMethod::Domicilio && ! DeliveryMethod::isLocalPostalCode($data['shipping_postal_code'] ?? null)
+            ? DeliveryMethod::Nacional
+            : $method;
     }
 
     // Partidas con precios del catálogo; también la usa la venta rápida

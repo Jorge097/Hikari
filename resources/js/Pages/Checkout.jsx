@@ -20,14 +20,26 @@ function Field({ label, error, children }) {
 
 const money = (cents) => `$${(cents / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+// Igual que DeliveryMethod::quotedLater: nacional sin tarifa se cotiza después
+const quotedLater = (method, rates) => method === 'nacional' && !(rates.nacional > 0);
+
 // Igual que DeliveryMethod::shippingCents: null = se cotiza por WhatsApp
 function shippingFor(method, subtotalCents, rates, freeFrom) {
-    if (method === 'recoger') return 0;
+    if (method === 'recoger' || quotedLater(method, rates)) return 0;
     if (freeFrom > 0 && subtotalCents >= freeFrom) return 0;
     return rates[method] > 0 ? rates[method] : null;
 }
 
-export default function Checkout({ auth, shippingRates, freeShippingFromCents, branches, onlinePaymentsEnabled }) {
+// Igual que DeliveryMethod::isLocalPostalCode
+function isLocalPostalCode(cp, ranges) {
+    const n = Number(cp);
+    return ranges.split(',').some((range) => {
+        const [from, to = from] = range.trim().split('-').map(Number);
+        return n >= from && n <= to;
+    });
+}
+
+export default function Checkout({ auth, shippingRates, freeShippingFromCents, localPostalCodes, branches, onlinePaymentsEnabled }) {
     const { whatsapp } = usePage().props;
     const { cart, cartTotal } = useCart();
 
@@ -48,7 +60,11 @@ export default function Checkout({ auth, shippingRates, freeShippingFromCents, b
 
     const subtotalCents = Math.round(cartTotal * 100);
     const quote = (method) => shippingFor(method, subtotalCents, shippingRates, freeShippingFromCents);
-    const shippingCents = quote(data.delivery) ?? 0;
+    // Domicilio con CP fuera de La Laguna: el servidor lo toma como nacional
+    const outOfArea = data.delivery === 'domicilio' && /^\d{5}$/.test(data.shipping_postal_code) && !isLocalPostalCode(data.shipping_postal_code, localPostalCodes);
+    const effective = outOfArea ? 'nacional' : data.delivery;
+    const quoted = quotedLater(effective, shippingRates);
+    const shippingCents = quote(effective) ?? 0;
     const shipping = shippingCents / 100;
     const national = data.delivery === 'nacional';
     const needsAddress = data.delivery !== 'recoger';
@@ -63,6 +79,7 @@ export default function Checkout({ auth, shippingRates, freeShippingFromCents, b
     const hintFor = (method, fallback) => {
         const cents = quote(method);
         if (cents === null) return 'Se cotiza por WhatsApp';
+        if (quotedLater(method, shippingRates)) return `${fallback} · te cotizamos el envío`;
         if (cents === 0 && method !== 'recoger') return 'Envío gratis';
         return method === 'recoger' ? fallback : `${fallback} · ${money(cents)}`;
     };
@@ -175,21 +192,29 @@ export default function Checkout({ auth, shippingRates, freeShippingFromCents, b
                                             <Field label="Calle, número y colonia" error={errors.shipping_address}>
                                                 <textarea className={inputClass} rows={2} value={data.shipping_address} onChange={(e) => setData('shipping_address', e.target.value)} autoComplete="street-address" />
                                             </Field>
-                                            <div className={`grid gap-4 ${national ? 'sm:grid-cols-3' : ''}`}>
+                                            <div className={`grid gap-4 ${national ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
                                                 <Field label="Ciudad" error={errors.shipping_city}>
                                                     <input className={inputClass} placeholder={national ? '' : 'Torreón'} value={data.shipping_city} onChange={(e) => setData('shipping_city', e.target.value)} autoComplete="address-level2" />
                                                 </Field>
                                                 {national && (
-                                                    <>
-                                                        <Field label="Estado" error={errors.shipping_state}>
-                                                            <input className={inputClass} value={data.shipping_state} onChange={(e) => setData('shipping_state', e.target.value)} autoComplete="address-level1" />
-                                                        </Field>
-                                                        <Field label="C.P." error={errors.shipping_postal_code}>
-                                                            <input className={inputClass} inputMode="numeric" maxLength={5} value={data.shipping_postal_code} onChange={(e) => setData('shipping_postal_code', e.target.value)} autoComplete="postal-code" />
-                                                        </Field>
-                                                    </>
+                                                    <Field label="Estado" error={errors.shipping_state}>
+                                                        <input className={inputClass} value={data.shipping_state} onChange={(e) => setData('shipping_state', e.target.value)} autoComplete="address-level1" />
+                                                    </Field>
                                                 )}
+                                                <Field label="C.P." error={errors.shipping_postal_code}>
+                                                    <input className={inputClass} inputMode="numeric" maxLength={5} value={data.shipping_postal_code} onChange={(e) => setData('shipping_postal_code', e.target.value)} autoComplete="postal-code" />
+                                                </Field>
                                             </div>
+                                            {outOfArea && (
+                                                <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800" role="status">
+                                                    Ese código postal está fuera de Torreón, Gómez Palacio y Lerdo. Tu pedido se registra como envío nacional.
+                                                </p>
+                                            )}
+                                            {quoted && (
+                                                <p className="text-sm text-gray-600">
+                                                    No se cobra nada ahora: te contactamos por WhatsApp con el costo del envío y la forma de pago.
+                                                </p>
+                                            )}
                                         </div>
                                     )}
                                 </section>
@@ -220,7 +245,7 @@ export default function Checkout({ auth, shippingRates, freeShippingFromCents, b
                                 </ul>
                                 <div className="text-sm space-y-1 border-t pt-3">
                                     <div className="flex justify-between"><span>Subtotal</span><span>${cartTotal.toFixed(2)}</span></div>
-                                    <div className="flex justify-between"><span>Envío</span><span>{needsAddress && shippingCents === 0 ? 'Gratis' : `$${shipping.toFixed(2)}`}</span></div>
+                                    <div className="flex justify-between"><span>Envío</span><span>{quoted ? '$0.00 · por cotizar' : needsAddress && shippingCents === 0 ? 'Gratis' : `$${shipping.toFixed(2)}`}</span></div>
                                     <div className="flex justify-between font-black text-lg pt-2"><span>Total</span><span>${(cartTotal + shipping).toFixed(2)} MXN</span></div>
                                     <p className="text-xs text-gray-400">Precios con IVA incluido.</p>
                                 </div>
@@ -244,7 +269,11 @@ export default function Checkout({ auth, shippingRates, freeShippingFromCents, b
                                 <InputError message={errors.privacy_accepted} />
                                 <PrivacyNotice purpose="registrar, cobrar y entregar tu pedido, y enviarte avisos sobre él" />
 
-                                {onlinePaymentsEnabled ? (
+                                {quoted ? (
+                                    <button type="submit" disabled={processing} className="w-full bg-neutral-900 text-white py-4 rounded-full font-bold hover:bg-neutral-700 disabled:opacity-50 transition">
+                                        {processing ? 'Enviando…' : 'Enviar pedido'}
+                                    </button>
+                                ) : onlinePaymentsEnabled ? (
                                     <button type="submit" disabled={processing} className="w-full bg-neutral-900 text-white py-4 rounded-full font-bold hover:bg-neutral-700 disabled:opacity-50 transition">
                                         {processing ? 'Preparando pago…' : 'Continuar al pago'}
                                     </button>
@@ -253,7 +282,7 @@ export default function Checkout({ auth, shippingRates, freeShippingFromCents, b
                                         Los pagos en línea no están disponibles en este momento. Intenta de nuevo más tarde.
                                     </p>
                                 )}
-                                <p className="text-xs text-gray-400 text-center">Pago seguro con Stripe: tarjeta, meses sin intereses, OXXO o SPEI.</p>
+                                {!quoted && <p className="text-xs text-gray-400 text-center">Pago seguro con Stripe: tarjeta, meses sin intereses, OXXO o SPEI.</p>}
                             </aside>
                         </form>
                     )}

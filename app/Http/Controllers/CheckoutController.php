@@ -5,14 +5,19 @@ namespace App\Http\Controllers;
 use App\Enums\DeliveryMethod;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Filament\Admin\Resources\Orders\OrderResource;
 use App\Http\Requests\CheckoutRequest;
+use App\Mail\OrderNeedsShippingQuote;
 use App\Models\Branch;
+use App\Models\Order;
 use App\Models\Payment;
 use App\Services\CheckoutService;
 use App\Services\Payments\PaymentGateway;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -28,6 +33,7 @@ class CheckoutController extends Controller
                 'nacional' => DeliveryMethod::Nacional->rateCents(),
             ],
             'freeShippingFromCents' => (int) config('hikari.free_shipping_from_cents'),
+            'localPostalCodes' => (string) config('hikari.local_postal_codes'),
             'branches' => Branch::where('is_active', true)->orderBy('name')->get()
                 ->map(fn (Branch $branch) => [
                     'id' => $branch->id,
@@ -42,11 +48,23 @@ class CheckoutController extends Controller
 
     public function store(CheckoutRequest $request, CheckoutService $checkout): HttpResponse|RedirectResponse
     {
-        if (! $this->stripeConfigured()) {
+        $data = $request->validated();
+        $quoted = $checkout->deliveryMethod($data)->quotedLater();
+
+        if (! $quoted && ! $this->stripeConfigured()) {
             return back()->withErrors(['payment' => 'Los pagos en línea no están disponibles en este momento. Intenta de nuevo más tarde.']);
         }
 
-        $order = $checkout->createOrder($request->validated());
+        $order = $checkout->createOrder($data);
+
+        // Envío nacional: queda pendiente, sin cobro, y se avisa a Hikari
+        if ($quoted) {
+            if ($to = config('hikari.privacy.email')) {
+                Mail::to($to)->queue(new OrderNeedsShippingQuote($order, OrderResource::getUrl('view', ['record' => $order], panel: 'admin')));
+            }
+
+            return redirect()->to(URL::temporarySignedRoute('checkout.received', now()->addDay(), ['folio' => $order->folio]));
+        }
 
         try {
             $session = app(PaymentGateway::class)->createCheckoutSession(
@@ -93,6 +111,23 @@ class CheckoutController extends Controller
                 'total_cents' => $order->total_cents,
                 'currency' => $order->currency,
             ],
+        ]);
+    }
+
+    // Pedido nacional registrado sin pago (enlace firmado)
+    public function received(string $folio): Response
+    {
+        $order = Order::where('folio', $folio)->firstOrFail();
+
+        return Inertia::render('CheckoutSuccess', [
+            'order' => [
+                'folio' => $order->folio,
+                'status' => $order->status->value,
+                'status_label' => $order->status->getLabel(),
+                'total_cents' => $order->total_cents,
+                'currency' => $order->currency,
+            ],
+            'shippingQuote' => true,
         ]);
     }
 

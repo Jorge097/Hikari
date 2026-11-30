@@ -34,10 +34,32 @@ enum DeliveryMethod: string implements HasLabel
         return $this !== self::Recoger;
     }
 
+    // Nacional sin tarifa: se registra sin cobrar y Hikari cotiza el envío
+    public function quotedLater(): bool
+    {
+        return $this === self::Nacional && $this->rateCents() === 0;
+    }
+
+    // CP de Torreón, Gómez Palacio o Lerdo (rangos en config)
+    public static function isLocalPostalCode(?string $postalCode): bool
+    {
+        $cp = (int) $postalCode;
+
+        foreach (explode(',', (string) config('hikari.local_postal_codes')) as $range) {
+            [$from, $to] = array_map('intval', explode('-', trim($range)) + [1 => $range]);
+
+            if ($cp >= $from && $cp <= $to) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     // Costo de envío para este subtotal, o null si no se puede pagar en línea
     public function shippingCents(int $subtotalCents): ?int
     {
-        if ($this === self::Recoger) {
+        if ($this === self::Recoger || $this->quotedLater()) {
             return 0;
         }
 

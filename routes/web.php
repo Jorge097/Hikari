@@ -55,6 +55,7 @@ Route::controller(CheckoutController::class)->group(function () {
     Route::get('/checkout', 'show')->name('checkout');
     Route::post('/checkout', 'store')->middleware('throttle:checkout')->name('checkout.store');
     Route::get('/pedido/confirmado', 'success')->name('checkout.success');
+    Route::get('/pedido/recibido/{folio}', 'received')->middleware('signed')->name('checkout.received');
     Route::get('/pedido/cancelado', 'cancel')->name('checkout.cancel');
 });
 

@@ -87,7 +87,7 @@ Genera `dist\hikari-<commit>.zip` (carpetas `Hikari\` y `public_html\`), sin `st
 9. Stripe live → webhook `https://hikaricandlesandco.com/stripe/webhook` con los eventos de §4.7 de `fase-6-deploy.md`. Copiar el `whsec_…` al `.env` y correr `config:cache` con otro cron de una vez.
 10. Pruebas en vivo:
    - compra real pequeña con tarjeta → pedido pagado en el panel, correo recibido → reembolso desde Stripe → pedido «Reembolsado»;
-   - pedido "recoger en local" y uno a domicilio;
+   - pedido "recoger en local", uno a domicilio y uno con C.P. fuera de La Laguna (queda Pendiente y llega aviso a `hikari@`);
    - Charlotte entra al panel; Venta rápida abre y cierra un evento de prueba (se anula la venta);
    - código QR con el dominio real, probado con la cámara antes de imprimir.
 
