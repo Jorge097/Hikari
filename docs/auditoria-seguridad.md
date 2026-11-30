@@ -81,3 +81,58 @@ La cabecera viene del servidor, no de Laravel. Se apaga con `expose_php = Off` e
 - **Sin** `dangerouslySetInnerHTML`, `{!! !!}`, `eval`/`exec` ni SQL armado con datos del usuario (los `whereRaw` usan valores fijos o parámetros).
 - **Secretos:** `.env` ignorado; el historial de git solo tiene contraseñas de ejemplo; el `.env` de producción vive fuera del repo con `APP_DEBUG=false`, `LOG_LEVEL=warning` y cookies seguras.
 - **`.htaccess`:** fuerza HTTPS y bloquea archivos ocultos (`.env` da 404 en producción).
+
+---
+
+# Auditoría completa previa al deploy (30-nov-2026)
+
+Commit revisado: `88bd833` → corregido hasta `d859108`. Alcance: preflight con el `.env` de producción (base `hikari_prodcopy2`), login real al SMTP sin enviar correo, cuenta y webhook de Stripe (solo lectura), dependencias, revisión de código y ataques en vivo contra el servidor local. No incluye ataques contra producción ni Neubox.
+
+## Estado funcional
+
+| Revisión | Resultado |
+|---|---|
+| Pruebas | ✅ 195 pasan (978 aserciones) |
+| Build de Vite | ✅ |
+| Preflight con `.env` de producción | ✅ todo en verde. Las 2 fallas son solo de esta máquina (Vite corriendo y OneDrive en solo lectura); el script de paquete quita `public/hot`. Facturama: aviso esperado (facturas a mano) |
+| SMTP `hikari@` (puerto 465) | ✅ autentica |
+| Stripe | ✅ cobros y depósitos activos, MX/MXN, tarjeta y OXXO activos. SPEI y MSI los activa Charlotte |
+| Webhook | ✅ `https://hikaricandlesandco.com/stripe/webhook`, live, 7 eventos |
+| Migraciones | ✅ ninguna pendiente en la copia de producción |
+
+## Ataques probados
+
+| Ataque | Resultado |
+|---|---|
+| Archivos sensibles (`.env`, `.git`, `composer.*`, logs, `vendor`, `artisan`, sqlite, traversal con `..%2f`) | ✅ 404/403 |
+| Herramientas de depuración (`_ignition`, `telescope`, `horizon`, `_debugbar`) | ✅ no existen |
+| `/register` y reset de contraseña del panel | ✅ 404 |
+| CSRF en `POST /checkout` | ✅ 419 |
+| Inyección SQL en `/producto`, `/velas`, `/factura` | ✅ sin errores SQL |
+| XSS reflejado en `/factura?folio=<script>` | ✅ escapado |
+| Firma de `/pedido/recibido` (sin firma o inventada) | ✅ 403 |
+| `session_id` adivinado en `/pedido/confirmado` | ✅ 404 |
+| Webhook sin firma o con firma falsa | ✅ rechazado |
+| Fuerza bruta en `/login` | ✅ bloqueo tras 5 intentos |
+| Límites: checkout 10/min, factura 5/min | ✅ 429 |
+| Manipulación de precios, cantidades y campos extra | ✅ cubierto por pruebas: el servidor usa precios del catálogo y campos explícitos |
+
+## Hallazgos nuevos
+
+| # | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| 9 | **Alta** | Filament 5.11.2 con 18 avisos publicados el 28-nov (saltar la autorización de acciones, XSS en RichEditor, revelar correos en el login, etc.) | ✅ Filament 5.12.3 (`c5548a9`) |
+| 10 | Media | Inyección de Markdown en correos: un nombre como `[Verifica tu cuenta](https://…)` llegaba como enlace real al correo de Charlotte (phishing con su propia marca) | ✅ `@md()` escapa datos del cliente (`d859108`) |
+| 11 | Media | Spam de pedidos: el envío nacional crea el pedido y manda correo sin pago; con 10/min por IP eran hasta 14,400 al día | ✅ además 50 por día por IP (`d508d56`) |
+| 12 | Media | `/forgot-password` (Breeze) sigue público: confirma qué correos son del panel y manda correos de restablecimiento a quien sea. También quedan `/login`, `/dashboard` y `/profile` de Breeze sin uso | Abierto: quitar (borra archivos, requiere aprobación) |
+| 13 | Baja | `/pedido/confirmado?session_id[]=1` daba error 500 | ✅ 404 (`8aba2f1`) |
+| 14 | Info | `X-Powered-By` seguía saliendo (lo pone PHP, no Laravel) | ✅ `header_remove` (`8aba2f1`) |
+
+Siguen abiertos de la auditoría anterior: #5 (`ADMIN_EMAILS`, se resuelve con #12) y #7 (CSP).
+
+## Recomendaciones después del deploy
+
+- Activar la verificación en dos pasos (app autenticadora) en el panel para las cuentas admin.
+- Si aparece spam a pesar de los límites, agregar Cloudflare Turnstile al checkout.
+- Respaldo automático de la base en cPanel (semanal) además del manual antes de cada deploy.
+- CSP en modo `Report-Only` y luego obligatoria.
