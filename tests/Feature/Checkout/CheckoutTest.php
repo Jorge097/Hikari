@@ -32,7 +32,8 @@ class CheckoutTest extends TestCase
 
     public function test_pagina_de_checkout_carga(): void
     {
-        $this->get('/checkout')->assertOk();
+        // El C.P. del local sirve para sugerir el más cercano
+        $this->get('/checkout')->assertOk()->assertInertia(fn ($page) => $page->where('branches.0.postal_code', '27000'));
     }
 
     public function test_crea_pedido_con_precios_del_servidor_y_redirige_a_stripe(): void

@@ -40,6 +40,7 @@ class CheckoutController extends Controller
                     'name' => $branch->name,
                     'host_business' => $branch->host_business,
                     'address' => $branch->fullAddress(),
+                    'postal_code' => $branch->postal_code,
                     'hours' => $branch->hoursSummary(),
                 ]),
             'onlinePaymentsEnabled' => $this->stripeConfigured(),

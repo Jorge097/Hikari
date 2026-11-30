@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
@@ -39,6 +39,15 @@ function isLocalPostalCode(cp, ranges) {
     });
 }
 
+// Local sugerido por C.P.: mismo estado (27 Coahuila, 35 Durango) y el C.P. más parecido
+function suggestBranch(cp, branches) {
+    if (!/^\d{5}$/.test(cp)) return null;
+    const near = branches
+        .filter((b) => /^\d{5}$/.test(b.postal_code ?? '') && b.postal_code.slice(0, 2) === cp.slice(0, 2))
+        .sort((a, b) => Math.abs(a.postal_code - cp) - Math.abs(b.postal_code - cp));
+    return near[0]?.id ?? null;
+}
+
 export default function Checkout({ auth, shippingRates, freeShippingFromCents, localPostalCodes, branches, onlinePaymentsEnabled }) {
     const { whatsapp } = usePage().props;
     const { cart, cartTotal } = useCart();
@@ -57,6 +66,10 @@ export default function Checkout({ auth, shippingRates, freeShippingFromCents, l
         notes: '',
         privacy_accepted: false,
     });
+
+    // Solo para sugerir local; no se envía
+    const [nearCp, setNearCp] = useState('');
+    const suggestedBranch = branches.length > 1 ? suggestBranch(nearCp || data.shipping_postal_code, branches) : null;
 
     const subtotalCents = Math.round(cartTotal * 100);
     const quote = (method) => shippingFor(method, subtotalCents, shippingRates, freeShippingFromCents);
@@ -170,11 +183,22 @@ export default function Checkout({ auth, shippingRates, freeShippingFromCents, l
                                     {data.delivery === 'recoger' && (
                                         <fieldset className="space-y-2">
                                             <legend className="text-sm font-bold mb-1 text-neutral-800">¿En qué local lo recoges?</legend>
+                                            {branches.length > 1 && (
+                                                <label className="flex flex-wrap items-center gap-2 text-sm text-gray-600 pb-1">
+                                                    <span>Tu código postal (opcional) para sugerirte el más cercano:</span>
+                                                    <input className="w-24 border border-gray-200 rounded-lg px-2 py-1 focus:border-neutral-900 focus:ring-neutral-900" inputMode="numeric" maxLength={5} placeholder="27000" value={nearCp} onChange={(e) => setNearCp(e.target.value.replace(/\D/g, ''))} autoComplete="postal-code" />
+                                                </label>
+                                            )}
                                             {branches.map((branch) => (
                                                 <label key={branch.id} className={`flex gap-3 rounded-2xl border p-4 cursor-pointer ${Number(data.pickup_branch_id) === branch.id ? 'border-neutral-900 bg-neutral-50' : 'border-gray-200'}`}>
                                                     <input type="radio" name="pickup_branch_id" value={branch.id} checked={Number(data.pickup_branch_id) === branch.id} onChange={() => setData('pickup_branch_id', branch.id)} className="mt-1" />
                                                     <span className="text-sm">
-                                                        <span className="font-bold block">{branch.name}{branch.host_business ? ` · ${branch.host_business}` : ''}</span>
+                                                        <span className="font-bold block">
+                                                            {branch.name}{branch.host_business ? ` · ${branch.host_business}` : ''}
+                                                            {suggestedBranch === branch.id && (
+                                                                <span className="ml-2 inline-block rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-700">Sugerido por tu C.P.</span>
+                                                            )}
+                                                        </span>
                                                         <span className="text-gray-500 block">{branch.address}</span>
                                                         {branch.hours?.length > 0 && (
                                                             <span className="text-gray-400 block text-xs mt-1">{branch.hours.map((row) => `${row.days} ${row.hours}`).join(' · ')}</span>
