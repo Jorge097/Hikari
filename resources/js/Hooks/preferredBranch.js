@@ -31,4 +31,4 @@ export function isInStockAt(inStock, branchId, scent, option, productId = null) 
 }
 
 export const NOT_IN_BRANCH_NOTICE =
-    'Esta vela no se encuentra disponible en este local. Tardaremos 2 días en llevar este producto lo más cercano posible.';
+    'Esta vela llegará a este local en mínimo 2 días hábiles.';

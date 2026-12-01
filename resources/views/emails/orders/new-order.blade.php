@@ -9,7 +9,7 @@ Entró un pedido pagado en la tienda en línea.
 @endif
 
 @if ($toBring)
-**⚠ Llevar al local:** {{ count($toBring) === 1 ? '1 vela no está' : count($toBring).' velas no están' }} en {{ $order->pickupBranch?->name }}. Se le dijo al cliente que tarda 2 días.
+**⚠ Llevar al local:** {{ count($toBring) === 1 ? '1 vela no está' : count($toBring).' velas no están' }} en {{ $order->pickupBranch?->name }}. Al cliente se le avisó: mínimo 2 días hábiles. Prepara el aroma y color de cada una.
 @endif
 
 <x-mail::table>

@@ -156,7 +156,7 @@ export default function VelasIndex({ auth, products, categories, branches = [], 
                             {products.length === 0 && (
                                 <p className="py-16 text-center text-neutral-500">
                                     {activeBranch
-                                        ? 'Por ahora no hay velas de esta búsqueda en este local. Puedes pedirla y la llevamos en 2 días.'
+                                        ? 'Por ahora no hay velas de esta búsqueda en este local. Puedes pedirla y llega en mínimo 2 días hábiles.'
                                         : 'No encontramos velas con esa búsqueda.'}
                                 </p>
                             )}
