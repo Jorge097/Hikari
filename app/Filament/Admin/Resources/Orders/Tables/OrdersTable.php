@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Resources\Orders\Tables;
 
+use App\Enums\DeliveryMethod;
 use App\Enums\OrderOrigin;
 use App\Enums\OrderStatus;
 use App\Filament\Admin\Support\SalesFilters;
@@ -35,6 +36,12 @@ class OrdersTable
                 TextColumn::make('status')
                     ->label('Estado')
                     ->badge(),
+                TextColumn::make('delivery')
+                    ->label('Entrega')
+                    ->state(fn ($record) => $record->delivery_method === DeliveryMethod::Recoger
+                        ? $record->pickupBranch?->name
+                        : $record->delivery_method?->getLabel())
+                    ->placeholder('—'),
                 TextColumn::make('total_cents')
                     ->label('Total')
                     ->money(fn ($record) => $record->currency, divideBy: 100)
@@ -45,6 +52,7 @@ class OrdersTable
                     ->placeholder('—')
                     ->sortable(),
             ])
+            ->modifyQueryUsing(fn ($query) => $query->with('pickupBranch'))
             ->defaultSort('id', 'desc')
             ->filtersFormColumns(2)
             ->filters([
@@ -56,6 +64,9 @@ class OrdersTable
                 SelectFilter::make('origin')
                     ->label('Origen')
                     ->options(OrderOrigin::class),
+                SelectFilter::make('pickup_branch_id')
+                    ->label('Recoge en')
+                    ->relationship('pickupBranch', 'name'),
                 Filter::make('to_collect')
                     ->label('Por cobrar (entregados sin pago completo)')
                     ->toggle()
