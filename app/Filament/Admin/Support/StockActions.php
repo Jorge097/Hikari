@@ -68,7 +68,7 @@ class StockActions
         $values = fn (Get $get) => $product($get)?->optionValues() ?? [];
 
         return Select::make('option')
-            ->label(fn (Get $get) => $product($get)?->option_label ?: 'Opción')
+            ->label(fn (Get $get) => $product($get)?->optionName() ?: 'Opción')
             ->options(fn (Get $get) => array_combine($values($get), $values($get)) ?: [])
             ->visible(fn (Get $get) => (bool) $product($get)?->hasOption())
             ->required(fn (Get $get) => (bool) $product($get)?->hasOption())

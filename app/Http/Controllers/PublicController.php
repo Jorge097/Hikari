@@ -47,7 +47,7 @@ class PublicController extends Controller
     {
         $product = Product::where('slug', $slug)
             ->where('is_active', true)
-            ->with(['sizes', 'category'])
+            ->with(['sizes', 'category', 'colors'])
             ->whereHas('category', function ($query) {
                 $query->where('is_active', true);
             })
@@ -73,7 +73,7 @@ class PublicController extends Controller
             'relatedProducts' => $relatedProducts,
             'scents' => $scents,
             'sizes' => $sizes,
-            'option' => $product->hasOption() ? ['label' => $product->option_label, 'values' => $product->optionValues()] : null,
+            'option' => $product->hasOption() ? ['label' => $product->optionName(), 'values' => $product->optionValues()] : null,
             'branches' => $this->pickupBranches(),
             // null = bajo pedido: no se muestra disponibilidad por local
             'inStock' => $product->tracks_stock ? $product->inStockCombos() : null,

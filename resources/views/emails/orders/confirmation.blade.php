@@ -7,7 +7,7 @@ Recibimos el pago de tu pedido **{{ $order->folio }}**.
 | Artículo | Cant. | Importe |
 |:---------|:-----:|--------:|
 @foreach ($order->items as $item)
-| {{ $item->product_name }}@if($item->scent || $item->size || $item->option)<br><small>{{ collect([$item->scent, $item->size, $item->option])->filter()->join(' · ') }}</small>@endif | {{ $item->quantity }} | {{ $money($item->total_cents) }} |
+| {{ $item->product_name }}@if($item->details())<br><small>{{ $item->details() }}</small>@endif | {{ $item->quantity }} | {{ $money($item->total_cents) }} |
 @endforeach
 </x-mail::table>
 

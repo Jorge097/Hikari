@@ -47,14 +47,23 @@ class ProductForm
                     ->multiple()
                     ->preload()
                     ->searchable(),
+                Select::make('colors')
+                    ->relationship('colors', 'name')
+                    ->label('Colores propios')
+                    ->helperText('Vacío = se ofrecen todos los colores activos.')
+                    ->multiple()
+                    ->preload()
+                    ->searchable(),
                 TextInput::make('option_label')
-                    ->label('Opción a elegir')
-                    ->placeholder('Color')
+                    ->label('Otra opción en lugar del color')
+                    ->placeholder('Etiqueta')
+                    ->helperText('Solo si el cliente elige otra cosa (p. ej. diseño de etiqueta). Si se llena, no se pide color.')
                     ->maxLength(40)
+                    ->notIn(['Color', 'color', 'COLOR'])
                     ->requiredWith('option_values'),
                 TagsInput::make('option_values')
-                    ->label('Valores de la opción')
-                    ->placeholder('Blanco, Verde…')
+                    ->label('Valores de esa opción')
+                    ->placeholder('Diseño 1, Diseño 2…')
                     ->requiredWith('option_label')
                     ->nestedRecursiveRules(['max:100']),
                 Toggle::make('is_active')

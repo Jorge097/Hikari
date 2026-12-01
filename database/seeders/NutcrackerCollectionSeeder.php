@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Category;
+use App\Models\Color;
 use App\Models\Product;
 use App\Models\Scent;
 use Illuminate\Database\Seeder;
@@ -44,8 +45,9 @@ class NutcrackerCollectionSeeder extends Seeder
                 'description' => $data['description'],
                 'price' => $data['price'],
                 'size' => $data['size'],
-                'option_label' => isset($data['options']) ? ($data['option_label'] ?? 'Color') : null,
-                'option_values' => $data['options'] ?? null,
+                // Colores van al catálogo; otra opción (Etiqueta) se queda en el producto
+                'option_label' => $data['option_label'] ?? null,
+                'option_values' => isset($data['option_label']) ? $data['options'] : null,
                 'image' => $this->image($data['image']),
                 'is_seasonal' => true,
                 'is_active' => true,
@@ -53,6 +55,11 @@ class NutcrackerCollectionSeeder extends Seeder
             ])->save();
 
             $product->scents()->sync($scentIds);
+
+            if (! isset($data['option_label']) && isset($data['options'])) {
+                $product->colors()->sync(collect($data['options'])
+                    ->map(fn (string $name) => Color::firstOrCreate(['name' => $name], ['is_active' => true])->id));
+            }
         }
     }
 

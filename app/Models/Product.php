@@ -154,15 +154,49 @@ class Product extends Model
         return $own->isNotEmpty() ? $own : Scent::where('is_active', true)->orderBy('name')->pluck('name');
     }
 
-    // Opción a elegir (color, etiqueta) si el producto la tiene
-    public function optionValues(): array
+    // Colores propios del producto; vacío = todos los activos
+    public function colors(): BelongsToMany
+    {
+        return $this->belongsToMany(Color::class)->withTimestamps();
+    }
+
+    /** @return Collection<int, string> */
+    public function availableColors(): Collection
+    {
+        $own = $this->colors->where('is_active', true)->sortBy('name')->pluck('name')->values();
+
+        return $own->isNotEmpty() ? $own : Color::where('is_active', true)->orderBy('name')->pluck('name');
+    }
+
+    // Otra opción capturada a mano (p. ej. Etiqueta) va en lugar del color
+    private function hasCustomOption(): bool
+    {
+        return filled($this->option_label) && $this->customOptionValues() !== [];
+    }
+
+    private function customOptionValues(): array
     {
         return array_values(array_filter(array_map('trim', (array) $this->option_values), 'strlen'));
     }
 
+    // Qué elige el cliente además del aroma: Color, o la opción propia
+    public function optionName(): ?string
+    {
+        if ($this->hasCustomOption()) {
+            return trim($this->option_label);
+        }
+
+        return $this->optionValues() !== [] ? 'Color' : null;
+    }
+
+    public function optionValues(): array
+    {
+        return $this->hasCustomOption() ? $this->customOptionValues() : $this->availableColors()->all();
+    }
+
     public function hasOption(): bool
     {
-        return filled($this->option_label) && $this->optionValues() !== [];
+        return $this->optionName() !== null;
     }
 
     public function category()

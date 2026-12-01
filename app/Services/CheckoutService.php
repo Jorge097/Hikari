@@ -73,7 +73,7 @@ class CheckoutService
     // Partidas con precios del catálogo; también la usa la venta rápida
     public function resolveItems(array $input): array
     {
-        $products = Product::with(['category', 'scents'])
+        $products = Product::with(['category', 'scents', 'colors'])
             ->whereIn('id', collect($input)->pluck('product_id'))
             ->where('is_active', true)
             ->whereHas('category', fn ($q) => $q->where('is_active', true))
@@ -105,7 +105,7 @@ class CheckoutService
             $option = $product->hasOption() ? ($item['option'] ?? null) : null;
 
             if ($product->hasOption() && ! in_array($option, $product->optionValues(), true)) {
-                $this->fail("items.$i.option", 'Elige '.mb_strtolower($product->option_label)." para {$product->name}.");
+                $this->fail("items.$i.option", 'Elige '.mb_strtolower($product->optionName())." para {$product->name}.");
             }
 
             return [
@@ -114,6 +114,7 @@ class CheckoutService
                 'scent' => $item['scent'],
                 'size' => $size,
                 'option' => $option,
+                'option_label' => $option !== null ? $product->optionName() : null,
                 'quantity' => (int) $item['quantity'],
                 'unit_price_cents' => $product->unitPriceCents($size),
             ];

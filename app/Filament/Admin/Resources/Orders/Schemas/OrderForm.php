@@ -208,7 +208,7 @@ class OrderForm
                 ->live()
                 ->afterStateUpdated($fillFromCatalog),
             TextInput::make('option')
-                ->label('Opción')
+                ->label('Color / opción')
                 ->maxLength(100),
             TextInput::make('quantity')
                 ->label('Cantidad')

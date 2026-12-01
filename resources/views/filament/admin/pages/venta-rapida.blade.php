@@ -284,7 +284,7 @@
 
                         @if ($picking->hasOption())
                             <div>
-                                <p class="vr-mute" style="margin-bottom:.4rem">{{ $picking->option_label }}</p>
+                                <p class="vr-mute" style="margin-bottom:.4rem">{{ $picking->optionName() }}</p>
                                 <div class="vr-options">
                                     @foreach ($picking->optionValues() as $value)
                                         <button type="button" class="vr-option" aria-pressed="{{ $pickOption === $value ? 'true' : 'false' }}" wire:click="$set('pickOption', @js($value))">{{ $value }}</button>

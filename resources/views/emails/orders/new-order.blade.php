@@ -13,10 +13,10 @@ Entró un pedido pagado en la tienda en línea.
 @endif
 
 <x-mail::table>
-| Vela | Aroma / color / tamaño | Cant. | Importe |
+| Vela | Detalle | Cant. | Importe |
 |:-----|:-----------------------|:-----:|--------:|
 @foreach ($order->items as $item)
-| {{ $item->product_name }}@if(in_array($item->id, $toBring, true))<br>**⚠ Llevar al local**@endif | {{ collect([$item->scent, $item->option, $item->size])->filter()->join(' · ') ?: '—' }} | {{ $item->quantity }} | {{ $money($item->total_cents) }} |
+| {{ $item->product_name }}@if(in_array($item->id, $toBring, true))<br>**⚠ Llevar al local**@endif | {{ $item->details() ?: '—' }} | {{ $item->quantity }} | {{ $money($item->total_cents) }} |
 @endforeach
 </x-mail::table>
 

@@ -28,7 +28,7 @@ class SizeResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Catálogo';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 5;
 
     protected static ?string $modelLabel = 'tamaño';
 

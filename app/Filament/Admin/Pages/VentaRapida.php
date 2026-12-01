@@ -222,7 +222,7 @@ class VentaRapida extends Page
         $option = $product->hasOption() ? $this->pickOption : null;
 
         if ($product->hasOption() && ! in_array($option, $product->optionValues(), true)) {
-            $this->addError('pickOption', 'Elige '.mb_strtolower($product->option_label).'.');
+            $this->addError('pickOption', 'Elige '.mb_strtolower($product->optionName()).'.');
 
             return;
         }
