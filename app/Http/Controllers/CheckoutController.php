@@ -11,6 +11,8 @@ use App\Mail\OrderNeedsShippingQuote;
 use App\Models\Branch;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\Product;
+use App\Models\Stock;
 use App\Services\CheckoutService;
 use App\Services\Payments\PaymentGateway;
 use Illuminate\Http\RedirectResponse;
@@ -44,6 +46,9 @@ class CheckoutController extends Controller
                     'hours' => $branch->hoursSummary(),
                 ]),
             'onlinePaymentsEnabled' => $this->stripeConfigured(),
+            // Para avisar qué velas no están en el local elegido
+            'inStock' => Stock::publicAvailability(),
+            'stockedProductIds' => Product::where('tracks_stock', true)->pluck('id'),
         ]);
     }
 

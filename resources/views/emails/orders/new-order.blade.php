@@ -8,11 +8,15 @@ Entró un pedido pagado en la tienda en línea.
 <br>{{ $order->pickupBranch->host_business ? $order->pickupBranch->host_business.' · ' : '' }}{{ $order->pickupBranch->fullAddress() }}
 @endif
 
+@if ($toBring)
+**⚠ Llevar al local:** {{ count($toBring) === 1 ? '1 vela no está' : count($toBring).' velas no están' }} en {{ $order->pickupBranch?->name }}. Se le dijo al cliente que tarda 2 días.
+@endif
+
 <x-mail::table>
-| Vela | Aroma / tamaño | Cant. | Importe |
-|:-----|:---------------|:-----:|--------:|
+| Vela | Aroma / color / tamaño | Cant. | Importe |
+|:-----|:-----------------------|:-----:|--------:|
 @foreach ($order->items as $item)
-| {{ $item->product_name }} | {{ collect([$item->scent, $item->size, $item->option])->filter()->join(' · ') ?: '—' }} | {{ $item->quantity }} | {{ $money($item->total_cents) }} |
+| {{ $item->product_name }}@if(in_array($item->id, $toBring, true))<br>**⚠ Llevar al local**@endif | {{ collect([$item->scent, $item->option, $item->size])->filter()->join(' · ') ?: '—' }} | {{ $item->quantity }} | {{ $money($item->total_cents) }} |
 @endforeach
 </x-mail::table>
 

@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
 import InputError from '@/Components/InputError';
 import PrivacyNotice from '@/Components/PrivacyNotice';
 import { useCart } from '@/Hooks/useCart';
+import { getPreferredBranch, isInStockAt, NOT_IN_BRANCH_NOTICE, setPreferredBranch } from '@/Hooks/preferredBranch';
 
 const inputClass = 'w-full border border-gray-200 rounded-xl p-3 focus:border-neutral-900 focus:ring-neutral-900';
 
@@ -48,7 +49,7 @@ function suggestBranch(cp, branches) {
     return near[0]?.id ?? null;
 }
 
-export default function Checkout({ auth, shippingRates, freeShippingFromCents, localPostalCodes, branches, onlinePaymentsEnabled }) {
+export default function Checkout({ auth, shippingRates, freeShippingFromCents, localPostalCodes, branches, onlinePaymentsEnabled, inStock = [], stockedProductIds = [] }) {
     const { whatsapp } = usePage().props;
     const { cart, cartTotal } = useCart();
 
@@ -66,6 +67,24 @@ export default function Checkout({ auth, shippingRates, freeShippingFromCents, l
         notes: '',
         privacy_accepted: false,
     });
+
+    // Local elegido en el catálogo o en el producto
+    useEffect(() => {
+        const saved = getPreferredBranch();
+        if (!data.pickup_branch_id && branches.some((branch) => branch.id === saved)) setData('pickup_branch_id', saved);
+    }, []);
+
+    const pickBranch = (id) => {
+        setData('pickup_branch_id', id);
+        setPreferredBranch(id);
+    };
+
+    // Velas con inventario que no están en el local elegido (bajo pedido no cuenta)
+    const pickupId = Number(data.pickup_branch_id) || null;
+    const missingAtBranch = data.delivery === 'recoger' && pickupId
+        ? cart.filter((item) => stockedProductIds.includes(item.id)
+            && !isInStockAt(inStock, pickupId, item.selectedScent, item.selectedOption ?? '', item.id))
+        : [];
 
     // Solo para sugerir local; no se envía
     const [nearCp, setNearCp] = useState('');
@@ -191,7 +210,7 @@ export default function Checkout({ auth, shippingRates, freeShippingFromCents, l
                                             )}
                                             {branches.map((branch) => (
                                                 <label key={branch.id} className={`flex gap-3 rounded-2xl border p-4 cursor-pointer ${Number(data.pickup_branch_id) === branch.id ? 'border-neutral-900 bg-neutral-50' : 'border-gray-200'}`}>
-                                                    <input type="radio" name="pickup_branch_id" value={branch.id} checked={Number(data.pickup_branch_id) === branch.id} onChange={() => setData('pickup_branch_id', branch.id)} className="mt-1" />
+                                                    <input type="radio" name="pickup_branch_id" value={branch.id} checked={Number(data.pickup_branch_id) === branch.id} onChange={() => pickBranch(branch.id)} className="mt-1" />
                                                     <span className="text-sm">
                                                         <span className="font-bold block">
                                                             {branch.name}{branch.host_business ? ` · ${branch.host_business}` : ''}
@@ -207,6 +226,19 @@ export default function Checkout({ auth, shippingRates, freeShippingFromCents, l
                                                 </label>
                                             ))}
                                             <InputError message={errors.pickup_branch_id} />
+                                            {missingAtBranch.length > 0 && (
+                                                <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                                                    <p>{NOT_IN_BRANCH_NOTICE}</p>
+                                                    <ul className="mt-2 list-disc pl-5">
+                                                        {missingAtBranch.map((item) => (
+                                                            <li key={item.uniqueId}>
+                                                                {item.name}
+                                                                <span className="text-amber-800/80"> · {[item.selectedScent, item.selectedOption].filter(Boolean).join(' · ')}</span>
+                                                            </li>
+                                                        ))}
+                                                    </ul>
+                                                </div>
+                                            )}
                                             <p className="text-xs text-gray-500">Te avisamos por WhatsApp cuando tu pedido esté listo para recoger.</p>
                                         </fieldset>
                                     )}

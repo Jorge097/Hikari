@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import Navbar from '@/Components/Navbar';
 import { useCart } from '@/Hooks/useCart';
 import Footer from '@/Components/Footer';
+import { getPreferredBranch, isInStockAt, NOT_IN_BRANCH_NOTICE, setPreferredBranch } from '@/Hooks/preferredBranch';
 
-export default function ProductDetail({ auth, product, relatedProducts, scents, sizes, option }) {
+export default function ProductDetail({ auth, product, relatedProducts, scents, sizes, option, branches = [], inStock = null }) {
 
     const { addToCart } = useCart();
 
@@ -12,7 +13,27 @@ export default function ProductDetail({ auth, product, relatedProducts, scents, 
     const [selectedScent, setSelectedScent] = useState('');
     const [selectedSize, setSelectedSize] = useState('');
     const [selectedOption, setSelectedOption] = useState('');
+    const [branchId, setBranchId] = useState(null);
     const [showMessage, setShowMessage] = useState(false);
+
+    // Local elegido antes (catálogo o checkout), si sigue activo
+    useEffect(() => {
+        const saved = getPreferredBranch();
+        if (branches.some((branch) => branch.id === saved)) setBranchId(saved);
+    }, [branches]);
+
+    const chooseBranch = (value) => {
+        const id = Number(value) || null;
+        setBranchId(id);
+        setPreferredBranch(id);
+    };
+
+    // Bajo pedido (inStock null) no muestra disponibilidad
+    const branch = branches.find((b) => b.id === branchId);
+    const variantChosen = selectedScent && (!option || selectedOption);
+    const availability = inStock !== null && branch && variantChosen
+        ? (isInStockAt(inStock, branch.id, selectedScent, option ? selectedOption : '') ? 'available' : 'missing')
+        : null;
 
     const isImperial = product.category?.slug === 'Luminaria Imperial';
 
@@ -162,6 +183,47 @@ export default function ProductDetail({ auth, product, relatedProducts, scents, 
                                             </option>
                                         ))}
                                     </select>
+                                </div>
+                            )}
+
+                            {/* Local para recoger */}
+                            {branches.length > 0 && (
+                                <div className="mb-6">
+                                    <label htmlFor="pickup-branch" className="block text-sm font-bold mb-2">
+                                        ¿En qué local la recoges?
+                                    </label>
+
+                                    <select
+                                        id="pickup-branch"
+                                        value={branchId ?? ''}
+                                        onChange={(e) => chooseBranch(e.target.value)}
+                                        className="w-full border rounded-xl p-3"
+                                    >
+                                        <option value="">Aún no sé / envío a domicilio</option>
+                                        {branches.map((b) => (
+                                            <option key={b.id} value={b.id}>
+                                                {b.name}{b.host_business ? ` (${b.host_business})` : ''}
+                                            </option>
+                                        ))}
+                                    </select>
+
+                                    <div aria-live="polite">
+                                        {availability === 'available' && (
+                                            <p className="mt-3 text-sm font-semibold text-green-700">
+                                                ✓ Disponible en {branch.name} para recoger.
+                                            </p>
+                                        )}
+                                        {availability === 'missing' && (
+                                            <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                                                {NOT_IN_BRANCH_NOTICE}
+                                            </p>
+                                        )}
+                                        {inStock !== null && branch && !variantChosen && (
+                                            <p className="mt-3 text-sm text-neutral-500">
+                                                Elige {option ? `aroma y ${option.label.toLowerCase()}` : 'el aroma'} para ver si está en este local.
+                                            </p>
+                                        )}
+                                    </div>
                                 </div>
                             )}
 

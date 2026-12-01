@@ -92,6 +92,23 @@ class Product extends Model
             ->whereExists(self::activeStocks()->where('stocks.quantity', 0));
     }
 
+    // Con existencia en ese local (cualquier aroma o color)
+    public function scopeInStockAt(Builder $query, int $branchId): Builder
+    {
+        return $query->where('tracks_stock', true)
+            ->whereHas('stocks', fn (Builder $stock) => $stock->where('branch_id', $branchId)->where('quantity', '>', 0));
+    }
+
+    // Combinaciones con existencia en locales activos, sin cantidades (página pública)
+    public function inStockCombos(): array
+    {
+        if (! $this->tracks_stock) {
+            return [];
+        }
+
+        return Stock::publicAvailability($this->id);
+    }
+
     public function availableStock(): int
     {
         return (int) self::query()->whereKey($this->getKey())->withAvailableStock()->value('stock_available');

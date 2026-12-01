@@ -1,11 +1,24 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
+import { setPreferredBranch } from '@/Hooks/preferredBranch';
 
-export default function VelasIndex({ auth, products, categories, filters }) {
+export default function VelasIndex({ auth, products, categories, branches = [], filters }) {
 
     const [searchTerm, setSearchTerm] = useState(filters.search || '');
+    const activeBranch = branches.find((branch) => branch.id === filters.local);
+
+    // El local filtrado queda como preferido para el producto y el checkout
+    useEffect(() => {
+        if (filters.local) setPreferredBranch(filters.local);
+    }, [filters.local]);
+
+    // Conserva los demás filtros; quita los vacíos de la URL
+    const velasUrl = (changes) => {
+        const params = { search: filters.search, category: filters.category, local: filters.local, ...changes };
+        return route('velas', Object.fromEntries(Object.entries(params).filter(([, value]) => value)));
+    };
 
     const activeCategoryName = categories.find(cat => cat.slug === filters.category)?.name;
     const activeCategoryDescription = categories.find(cat => cat.slug === filters.category)?.description;
@@ -13,10 +26,7 @@ export default function VelasIndex({ auth, products, categories, filters }) {
     const handleSearch = (e) => {
         e.preventDefault();
 
-        router.get(route('velas'), {
-            search: searchTerm,
-            category: filters.category
-        }, { preserveState: true, replace: true });
+        router.get(velasUrl({ search: searchTerm }), {}, { preserveState: true, replace: true });
     };
 
     return (
@@ -70,7 +80,7 @@ export default function VelasIndex({ auth, products, categories, filters }) {
 
                                     <li>
                                         <Link
-                                            href={route('velas')}
+                                            href={velasUrl({ category: null })}
                                             className={!filters.category ? 'text-orange-600 font-bold' : 'text-neutral-500 hover:text-orange-600'}
                                         >
                                             Todas
@@ -81,7 +91,7 @@ export default function VelasIndex({ auth, products, categories, filters }) {
 
                                         <li key={cat.id}>
                                             <Link
-                                                href={route('velas', { category: cat.slug })}
+                                                href={velasUrl({ category: cat.slug })}
                                                 className={filters.category === cat.slug
                                                     ? 'text-orange-600 font-bold'
                                                     : 'text-neutral-500 hover:text-orange-600'}
@@ -96,10 +106,60 @@ export default function VelasIndex({ auth, products, categories, filters }) {
 
                             </div>
 
+                            {branches.length > 0 && (
+                                <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 mt-6">
+
+                                    <h3 className="font-bold mb-1">Disponible en</h3>
+                                    <p className="text-xs text-neutral-500 mb-4">Velas que ya están en el local para recoger.</p>
+
+                                    <ul className="space-y-3">
+                                        <li>
+                                            <Link
+                                                href={velasUrl({ local: null })}
+                                                onClick={() => setPreferredBranch(null)}
+                                                className={!filters.local ? 'text-orange-600 font-bold' : 'text-neutral-500 hover:text-orange-600'}
+                                            >
+                                                Todos los locales
+                                            </Link>
+                                        </li>
+                                        {branches.map((branch) => (
+                                            <li key={branch.id}>
+                                                <Link
+                                                    href={velasUrl({ local: branch.id })}
+                                                    className={filters.local === branch.id
+                                                        ? 'text-orange-600 font-bold'
+                                                        : 'text-neutral-500 hover:text-orange-600'}
+                                                >
+                                                    {branch.name}
+                                                    {branch.host_business && (
+                                                        <span className="block text-xs font-normal text-neutral-400">{branch.host_business}</span>
+                                                    )}
+                                                </Link>
+                                            </li>
+                                        ))}
+                                    </ul>
+
+                                </div>
+                            )}
+
                         </aside>
 
                         {/* GRID PRODUCTOS */}
                         <div className="w-full md:w-3/4">
+
+                            {activeBranch && (
+                                <p className="mb-6 text-sm text-neutral-600">
+                                    Velas disponibles en <strong>{activeBranch.name}</strong> para recoger.
+                                </p>
+                            )}
+
+                            {products.length === 0 && (
+                                <p className="py-16 text-center text-neutral-500">
+                                    {activeBranch
+                                        ? 'Por ahora no hay velas de esta búsqueda en este local. Puedes pedirla y la llevamos en 2 días.'
+                                        : 'No encontramos velas con esa búsqueda.'}
+                                </p>
+                            )}
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
 

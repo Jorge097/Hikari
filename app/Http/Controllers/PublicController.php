@@ -74,7 +74,24 @@ class PublicController extends Controller
             'scents' => $scents,
             'sizes' => $sizes,
             'option' => $product->hasOption() ? ['label' => $product->option_label, 'values' => $product->optionValues()] : null,
+            'branches' => $this->pickupBranches(),
+            // null = bajo pedido: no se muestra disponibilidad por local
+            'inStock' => $product->tracks_stock ? $product->inStockCombos() : null,
         ]);
+    }
+
+    // Locales activos para recoger (datos públicos)
+    private function pickupBranches()
+    {
+        return Branch::where('is_active', true)
+            ->orderBy('name')
+            ->get()
+            ->map(fn (Branch $branch) => [
+                'id' => $branch->id,
+                'name' => $branch->name,
+                'host_business' => $branch->host_business,
+                'address' => $branch->fullAddress(),
+            ]);
     }
 
     /* CATEGORÍAS */
@@ -121,6 +138,17 @@ class PublicController extends Controller
 
         }
 
+        // Solo lo que hay en ese local; un id inválido no filtra
+        $branches = $this->pickupBranches();
+        $local = $request->integer('local');
+        if (! $branches->contains('id', $local)) {
+            $local = null;
+        }
+
+        if ($local) {
+            $query->inStockAt($local);
+        }
+
         $products = $query->orderBy('sort', 'asc')->get();
 
         $categories = Category::where('is_active', true)
@@ -130,7 +158,8 @@ class PublicController extends Controller
         return Inertia::render('Velas', [
             'products' => $products,
             'categories' => $categories,
-            'filters' => $request->only(['search', 'category']),
+            'branches' => $branches,
+            'filters' => $request->only(['search', 'category']) + ['local' => $local],
         ]);
     }
 
