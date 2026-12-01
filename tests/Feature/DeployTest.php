@@ -6,9 +6,12 @@ use App\Enums\UserRole;
 use App\Jobs\GenerateMonthlySalesReport;
 use App\Models\MonthlySalesReport;
 use App\Models\User;
+use Illuminate\Console\Scheduling\CallbackEvent;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Schedule as ScheduleFacade;
 use Tests\TestCase;
 
 class DeployTest extends TestCase
@@ -73,6 +76,33 @@ class DeployTest extends TestCase
             rmdir("{$public}/app-storage");
             rmdir($public);
         }
+    }
+
+    public function test_tareas_programadas_no_lanzan_procesos(): void
+    {
+        // Neubox no permite proc_open: solo Schedule::call corre dentro del mismo proceso
+        foreach (app(Schedule::class)->events() as $event) {
+            $this->assertInstanceOf(CallbackEvent::class, $event, "{$event->description} lanza un proceso");
+        }
+    }
+
+    public function test_cola_procesa_trabajos_desde_el_scheduler(): void
+    {
+        // Registra las tareas como en Neubox (cola vía scheduler)
+        config(['queue.default' => 'database', 'hikari.queue_via_scheduler' => true]);
+        $this->app->instance(Schedule::class, new Schedule);
+        ScheduleFacade::clearResolvedInstance(Schedule::class);
+        require base_path('routes/console.php');
+
+        dispatch(fn () => cache()->put('cola-corrio', true));
+        $this->assertSame(1, DB::table('jobs')->count());
+
+        $event = $this->event('cola');
+        $this->assertNotNull($event);
+        $event->run($this->app);
+
+        $this->assertSame(0, DB::table('jobs')->count());
+        $this->assertTrue(cache()->get('cola-corrio'));
     }
 
     public function test_respaldo_del_cierre_mensual(): void

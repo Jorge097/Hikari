@@ -38,9 +38,14 @@ Schedule::call(function () {
     ->monthlyOn(1, '00:00')
     ->timezone('America/Mexico_City');
 
-// Neubox compartido: correos y cierres en cola sin proceso permanente
+// Neubox compartido: correos y cierres en cola sin proceso permanente.
+// Schedule::call y no ::command: Neubox no permite proc_open (lanzar procesos)
 if (config('hikari.queue_via_scheduler')) {
-    Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')
+    Schedule::call(fn () => Artisan::call('queue:work', [
+        '--stop-when-empty' => true,
+        '--max-time' => 50,
+        '--tries' => 3,
+    ]))
         ->name('cola')
         ->everyMinute()
         ->withoutOverlapping(5);
@@ -71,7 +76,7 @@ Artisan::command('stripe:sync-fees', function () {
     $this->info("Comisiones actualizadas: {$synced}");
 })->purpose('Obtiene de Stripe las comisiones de pagos que no la tienen');
 
-Schedule::command('stripe:sync-fees')->name('comisiones-stripe')->hourly();
+Schedule::call(fn () => Artisan::call('stripe:sync-fees'))->name('comisiones-stripe')->hourly();
 
 // Regenerar a mano: php artisan reports:monthly 2026 11
 Artisan::command('reports:monthly {year} {month} {--no-email}', function (int $year, int $month) {
