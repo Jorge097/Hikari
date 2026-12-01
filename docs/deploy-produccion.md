@@ -78,11 +78,10 @@ Genera `dist\hikari-<commit>.zip` (carpetas `Hikari\` y `public_html\`), sin `st
    - Si el log muestra un PHP menor a 8.2, en el cron poner `PHP=/opt/cpanel/ea-php82/root/usr/bin/php bash ~/neubox-deploy.sh` y repetir.
 7. 🔒 **Cuentas** (phpMyAdmin → `users`). Ya no hay registro público. Revisar primero que los ids sigan siendo: 2 = Jorge, 3 = cuenta de prueba, 4 = Charlotte (respaldo del 24-nov). Luego:
    ```sql
-   UPDATE users SET email = 'hikari@hikaricandlesandco.com', role = 'admin' WHERE id = 4;
-   UPDATE users SET role = 'admin' WHERE id = 2;
+   UPDATE users SET role = 'admin' WHERE id IN (2, 4);
    DELETE FROM users WHERE id = 3;
    ```
-   Charlotte entra en `/panel_hikari` con `hikari@hikaricandlesandco.com` y la contraseña que ya usaba (30-nov: ya no hay página pública de restablecer contraseña). Ensayado en `hikari_prodcopy2`.
+   30-nov: Charlotte conserva su correo de Gmail y su contraseña para entrar al panel; los avisos siguen llegando a `hikari@` por el `.env`. Ya no hay página pública de restablecer contraseña.
 8. Cron permanente de `fase-6-deploy.md` §7 (`schedule:run` cada minuto).
 9. ✅ El webhook live `https://hikaricandlesandco.com/stripe/webhook` y su `whsec_…` ya existen (30-nov). Después de subir, en Stripe → Webhooks → Tienda_webhook confirmar que los eventos de prueba lleguen con 200.
 10. Pruebas en vivo:
