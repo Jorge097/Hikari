@@ -191,8 +191,10 @@ HIKARI_CFDI_EXPEDITION_PLACE=
 Un solo cron, **cada minuto**:
 
 ```
-* * * * * cd ~/Hikari && php artisan schedule:run >> /dev/null 2>&1
+* * * * * cd ~/Hikari && /opt/cpanel/ea-php82/root/usr/bin/php artisan schedule:run >> /dev/null 2>&1
 ```
+
+En Neubox, `php` a secas en el cron es `php-cgi`: ignora `schedule:run` y no falla (30-nov). Siempre la ruta completa.
 
 Con `HIKARI_QUEUE_VIA_SCHEDULER=true` ese cron también procesa la cola (correos y cierres) sin un proceso permanente.
 

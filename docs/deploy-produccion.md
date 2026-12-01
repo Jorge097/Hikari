@@ -75,7 +75,8 @@ Genera `dist\hikari-<commit>.zip` (carpetas `Hikari\` y `public_html\`), sin `st
 4. Extraer el zip en `~/`. Mover `~/Hikari_old/storage` → `~/Hikari/storage` y poner el `.env` nuevo en `~/Hikari/.env`. **No tocar el enlace `public_html/storage`**: copiarlo desde `public_html_old` (el servidor no permite crear enlaces). 🔒 Quitar `Enlace.php`, `error_log` y `build.zip`.
 5. Subir `neubox-deploy.sh` a `~/`, borrar `~/deploy.lock` si existe y crear el cron `* * * * * bash ~/neubox-deploy.sh`.
 6. Al minuto revisar `~/deploy-*.log`: debe terminar en `== OK ==` y el preflight sin ✗ (las ! de Facturama pueden esperar). **Borrar el cron.**
-   - Si el log muestra un PHP menor a 8.2, en el cron poner `PHP=/opt/cpanel/ea-php82/root/usr/bin/php bash ~/neubox-deploy.sh` y repetir.
+   - El script busca solo el PHP de línea de comandos (`php` del cron es `php-cgi`); el log dice cuál usó. Los seeders solo corren con `SEED=1 bash ~/neubox-deploy.sh`.
+   - En Extract y Move de cPanel la ruta ya parte de `~`: escribir `/`, no `/home/hikaric1`.
 7. 🔒 **Cuentas** (phpMyAdmin → `users`). Ya no hay registro público. Revisar primero que los ids sigan siendo: 2 = Jorge, 3 = cuenta de prueba, 4 = Charlotte (respaldo del 24-nov). Luego:
    ```sql
    UPDATE users SET role = 'admin' WHERE id IN (2, 4);
