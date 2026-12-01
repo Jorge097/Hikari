@@ -17,8 +17,11 @@ $PHP -r 'exit(PHP_VERSION_ID >= 80200 ? 0 : 1);' || { echo 'PHP menor a 8.2'; ex
 
 # Si algo falla aquí el sitio sigue en mantenimiento (se hace rollback)
 $PHP artisan migrate --force
-$PHP artisan db:seed --class=BranchSeeder --force
-$PHP artisan db:seed --class=NutcrackerCollectionSeeder --force
+# Cargas iniciales solo con SEED=1: BranchSeeder pisaría lo editado en el panel
+if [ "${SEED:-0}" = "1" ]; then
+    $PHP artisan db:seed --class=BranchSeeder --force
+    $PHP artisan db:seed --class=NutcrackerCollectionSeeder --force
+fi
 $PHP artisan optimize
 $PHP artisan filament:optimize
 $PHP artisan hikari:preflight || true
