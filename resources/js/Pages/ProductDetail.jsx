@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import Navbar from '@/Components/Navbar';
-import { useCart } from '@/Hooks/useCart';
+import { MAX_QUANTITY, useCart } from '@/Hooks/useCart';
 import Footer from '@/Components/Footer';
 import { getPreferredBranch, isInStockAt, NOT_IN_BRANCH_NOTICE, setPreferredBranch } from '@/Hooks/preferredBranch';
 
@@ -59,6 +59,7 @@ export default function ProductDetail({ auth, product, relatedProducts, scents, 
             selectedScent,
             selectedSize: sizeValue,
             selectedOption: option ? selectedOption : null,
+            optionLabel: option ? option.label : null,
             uniqueId: `${product.id}-${selectedScent}-${sizeValue}-${option ? selectedOption : ''}`
         };
 
@@ -240,7 +241,7 @@ export default function ProductDetail({ auth, product, relatedProducts, scents, 
                                 <span>{quantity}</span>
 
                                 <button
-                                    onClick={() => setQuantity(quantity + 1)}
+                                    onClick={() => setQuantity(Math.min(MAX_QUANTITY, quantity + 1))}
                                     className="px-3 py-1 border rounded"
                                 >
                                     +

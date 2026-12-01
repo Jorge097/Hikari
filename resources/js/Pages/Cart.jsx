@@ -1,12 +1,12 @@
 import React from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
 import Navbar from '@/Components/Navbar';
-import { useCart } from '@/Hooks/useCart';
+import { MAX_QUANTITY, useCart } from '@/Hooks/useCart';
 import Footer from '@/Components/Footer'; 
 
 export default function Cart({ auth }) {
 
-    const { cart, removeFromCart, cartTotal } = useCart();
+    const { cart, removeFromCart, changeQuantity, cartTotal } = useCart();
     const { flash } = usePage().props;
 
     return (
@@ -32,7 +32,7 @@ export default function Cart({ auth }) {
                         <div className="space-y-6">
                             <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
                                 {cart.map(item => (
-                                    <div key={item.uniqueId} className="flex justify-between items-center border-b p-6 last:border-none">
+                                    <div key={item.uniqueId} className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 border-b p-6 last:border-none">
                                         <div className="flex items-center gap-4">
                                             <img
                                                 src={`/storage/${item.image}`}
@@ -42,15 +42,36 @@ export default function Cart({ auth }) {
                                             />
                                             <div>
                                                 <h3 className="font-bold text-neutral-900">{item.name}</h3>
-                                                <p className="text-xs text-gray-500">Cantidad: {item.quantity}</p>
                                                 <p className="text-xs text-gray-500">Aroma: {item.selectedScent}</p>
+                                                {item.selectedOption && <p className="text-xs text-gray-500">{item.optionLabel || 'Color'}: {item.selectedOption}</p>}
                                                 <p className="text-xs text-gray-500">Tamaño: {item.selectedSize || 'Estándar'}</p>
-                                                {item.selectedOption && <p className="text-xs text-gray-500">Opción: {item.selectedOption}</p>}
                                             </div>
                                         </div>
 
-                                        <div className="flex items-center gap-6">
-                                            <p className="font-bold text-neutral-900">${(item.price * item.quantity).toFixed(2)}</p>
+                                        <div className="flex items-center justify-between sm:justify-end gap-6">
+                                            {/* Otro aroma o color = otra vela: se elige en su página */}
+                                            <div className="flex items-center rounded-full border border-gray-300" role="group" aria-label={`Cantidad de ${item.name}`}>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => changeQuantity(item.uniqueId, -1)}
+                                                    disabled={item.quantity <= 1}
+                                                    aria-label="Quitar una"
+                                                    className="w-10 h-10 rounded-full text-lg font-semibold text-neutral-900 transition-colors hover:bg-neutral-100 disabled:text-gray-300 disabled:hover:bg-transparent"
+                                                >
+                                                    −
+                                                </button>
+                                                <span className="w-8 text-center font-semibold tabular-nums" aria-live="polite">{item.quantity}</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => changeQuantity(item.uniqueId, 1)}
+                                                    disabled={item.quantity >= MAX_QUANTITY}
+                                                    aria-label="Agregar una"
+                                                    className="w-10 h-10 rounded-full text-lg font-semibold text-neutral-900 transition-colors hover:bg-neutral-100 disabled:text-gray-300 disabled:hover:bg-transparent"
+                                                >
+                                                    +
+                                                </button>
+                                            </div>
+                                            <p className="font-bold text-neutral-900 w-20 text-right tabular-nums">${(item.price * item.quantity).toFixed(2)}</p>
                                             <button
                                                 onClick={() => removeFromCart(item.uniqueId)}
                                                 className="text-red-500 text-xs hover:underline"
