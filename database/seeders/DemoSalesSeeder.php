@@ -82,6 +82,9 @@ class DemoSalesSeeder extends Seeder
             return;
         }
 
+        // Pedidos de demo: sin aviso de pedido nuevo
+        config(['hikari.order_alert_emails' => []]);
+
         $products = Product::query()->where('price', '>', 0)->orderBy('id')->get();
         if ($products->isEmpty()) {
             $this->command?->error('No hay productos con precio.');

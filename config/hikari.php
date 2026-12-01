@@ -21,6 +21,9 @@ return [
     // Destinatarios del reporte mensual (separados por coma)
     'report_emails' => array_filter(array_map('trim', explode(',', (string) env('HIKARI_REPORT_EMAILS', '')))),
 
+    // Aviso de cada pedido web pagado (por defecto, el correo de Hikari)
+    'order_alert_emails' => array_filter(array_map('trim', explode(',', (string) (env('HIKARI_ORDER_ALERT_EMAILS') ?: env('HIKARI_PRIVACY_EMAIL'))))),
+
     // Dudas de facturación (respuesta de los correos de factura y términos)
     'billing_email' => env('HIKARI_BILLING_EMAIL'),
 

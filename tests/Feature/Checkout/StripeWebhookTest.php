@@ -2,10 +2,12 @@
 
 namespace Tests\Feature\Checkout;
 
+use App\Enums\OrderOrigin;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
+use App\Mail\NewOrderAlert;
 use App\Mail\OrderConfirmation;
 use App\Models\Order;
 use App\Services\Payments\PaymentGateway;
@@ -31,7 +33,11 @@ class StripeWebhookTest extends TestCase
 
         Mail::fake();
         $this->seedCatalog();
-        config(['services.stripe.secret' => 'sk_test_fake', 'services.stripe.webhook_secret' => self::SECRET]);
+        config([
+            'services.stripe.secret' => 'sk_test_fake',
+            'services.stripe.webhook_secret' => self::SECRET,
+            'hikari.order_alert_emails' => ['hikari@example.com'],
+        ]);
         $this->gateway = new FakePaymentGateway;
         $this->app->instance(PaymentGateway::class, $this->gateway);
 
@@ -132,7 +138,8 @@ class StripeWebhookTest extends TestCase
         $this->sendEvent('checkout.session.completed', [])->assertOk();
         $this->sendEvent('checkout.session.completed', [])->assertOk();
 
-        Mail::assertQueuedCount(1);
+        Mail::assertQueued(OrderConfirmation::class, 1);
+        Mail::assertQueued(NewOrderAlert::class, 1);
         $this->assertDatabaseCount('stripe_events', 1);
     }
 
@@ -196,12 +203,42 @@ class StripeWebhookTest extends TestCase
         $this->assertStringContainsString('Hospital Ángeles', $html);
     }
 
+    public function test_hikari_recibe_aviso_con_velas_aromas_y_local(): void
+    {
+        $this->sendEvent('checkout.session.completed', []);
+
+        Mail::assertQueued(NewOrderAlert::class, 1);
+        Mail::assertQueued(NewOrderAlert::class, fn ($mail) => $mail->hasTo('hikari@example.com'));
+
+        $mail = new NewOrderAlert($this->order->refresh(), 'https://example.com/panel');
+        $mail->assertHasSubject('Nuevo pedido HK-001 · Recoge en Hospital Ángeles');
+
+        $html = $mail->render();
+        $this->assertStringContainsString('Vela pilar', $html);
+        $this->assertStringContainsString('Luminaria', $html);
+        $this->assertStringContainsString('Vainilla', $html);
+        $this->assertStringContainsString('Grande', $html);
+        $this->assertStringContainsString('Blvd. Independencia', $html);
+        $this->assertStringContainsString('8711234567', $html);
+        $this->assertStringContainsString('$1,230.00 MXN', $html);
+    }
+
+    public function test_venta_del_bazar_no_genera_aviso(): void
+    {
+        $this->order->forceFill(['origin' => OrderOrigin::Bazar])->saveQuietly();
+        $this->order->payments()->create(['method' => 'efectivo', 'status' => 'completado', 'amount_cents' => $this->order->total_cents]);
+        $this->order->refresh()->syncPaymentStatus();
+
+        Mail::assertNotQueued(NewOrderAlert::class);
+    }
+
     public function test_pedido_manual_pagado_tambien_envia_correo_una_vez(): void
     {
         $this->order->payments()->create(['method' => 'efectivo', 'status' => 'completado', 'amount_cents' => $this->order->total_cents]);
         $this->order->refresh()->sendConfirmation();
 
-        Mail::assertQueuedCount(1);
+        Mail::assertQueued(OrderConfirmation::class, 1);
+        Mail::assertQueued(NewOrderAlert::class, 1);
     }
 
     // Objeto refund como lo manda Stripe

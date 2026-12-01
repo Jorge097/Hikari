@@ -9,6 +9,8 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
 use App\Exceptions\InvalidOrderTransition;
+use App\Filament\Admin\Resources\Orders\OrderResource;
+use App\Mail\NewOrderAlert;
 use App\Mail\OrderConfirmation;
 use App\Services\FolioGenerator;
 use App\Services\OrderTotals;
@@ -280,7 +282,20 @@ class Order extends Model
 
         if ($justPaid) {
             $this->sendConfirmation();
+            $this->alertNewOrder();
         }
+    }
+
+    // Aviso a Hikari de un pedido web pagado (los del panel ya los conoce)
+    public function alertNewOrder(): void
+    {
+        $to = config('hikari.order_alert_emails');
+
+        if ($this->origin !== OrderOrigin::Web || ! $to) {
+            return;
+        }
+
+        Mail::to($to)->queue(new NewOrderAlert($this, OrderResource::getUrl('view', ['record' => $this], panel: 'admin')));
     }
 
     // Correo de confirmación, una sola vez por pedido
