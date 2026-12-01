@@ -9,6 +9,11 @@ touch ~/deploy.lock
 exec >>~/deploy-"$(date +%Y%m%d-%H%M)".log 2>&1
 
 PHP=${PHP:-php}
+
+# El zip hecho en Windows se extrae con 0777/0666: carpetas 755, archivos 644
+chmod -R u=rwX,go=rX ~/Hikari ~/public_html
+chmod 640 ~/Hikari/.env
+
 cd ~/Hikari
 
 echo "== $(date) =="
