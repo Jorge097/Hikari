@@ -38,6 +38,7 @@ class StockMovementResource extends Resource
                 TextColumn::make('created_at')->label('Fecha')->dateTime('d/m/Y H:i')->sortable(),
                 TextColumn::make('product.name')->label('Producto')->searchable(),
                 TextColumn::make('scent.name')->label('Aroma'),
+                TextColumn::make('option')->label('Color / opción')->placeholder('—'),
                 TextColumn::make('branch.name')->label('Sucursal'),
                 TextColumn::make('type')->label('Tipo')->badge(),
                 TextColumn::make('quantity')

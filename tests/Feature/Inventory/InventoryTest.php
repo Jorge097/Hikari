@@ -87,7 +87,7 @@ class InventoryTest extends TestCase
             $this->stock->move($branch, $product, $scent, StockMovementType::SalidaVenta, -3);
             $this->fail('Debió rechazar la salida');
         } catch (InsufficientStockException $e) {
-            $this->assertStringContainsString('(Canela) tiene 2', $e->getMessage());
+            $this->assertStringContainsString('Rosa (Canela) en Centro tiene 2', $e->getMessage());
         }
 
         $this->assertSame(2, $product->availableStock());
@@ -214,6 +214,33 @@ class InventoryTest extends TestCase
         // Repetir la combinación no duplica
         $rm()->callTableAction('add_product', data: ['product_id' => $product->id, 'scent_id' => $scent->id, 'quantity' => 1]);
         $this->assertSame(1, Stock::count());
+    }
+
+    public function test_existencias_por_color(): void
+    {
+        [$branch, $scent] = [$this->branch(), $this->scent()];
+        $product = $this->product('Cascanueces', ['option_label' => 'Color', 'option_values' => ['Rojo', 'Verde']]);
+        $this->actingAs($this->admin());
+        $rm = fn () => Livewire::test(StocksRelationManager::class, ['ownerRecord' => $branch, 'pageClass' => EditBranch::class]);
+
+        // Con opción, el color es obligatorio y debe ser uno del producto
+        $rm()->callTableAction('add_product', data: ['product_id' => $product->id, 'scent_id' => $scent->id, 'quantity' => 2])
+            ->assertHasTableActionErrors(['option' => 'required']);
+        $rm()->callTableAction('add_product', data: ['product_id' => $product->id, 'scent_id' => $scent->id, 'option' => 'Azul', 'quantity' => 2])
+            ->assertHasTableActionErrors(['option']);
+
+        $rm()->callTableAction('add_product', data: ['product_id' => $product->id, 'scent_id' => $scent->id, 'option' => 'Rojo', 'quantity' => 2])
+            ->assertHasNoTableActionErrors();
+        $rm()->callTableAction('add_product', data: ['product_id' => $product->id, 'scent_id' => $scent->id, 'option' => 'Verde', 'quantity' => 5])
+            ->assertHasNoTableActionErrors();
+
+        $this->assertSame(['Rojo' => 2, 'Verde' => 5], Stock::orderBy('option')->pluck('quantity', 'option')->all());
+        $this->assertSame(['Rojo', 'Verde'], StockMovement::orderBy('option')->pluck('option')->all());
+
+        $verde = Stock::where('option', 'Verde')->sole();
+        $rm()->callTableAction('adjust', $verde, ['mode' => 'conteo', 'quantity' => 1])->assertHasNoTableActionErrors();
+        $this->assertSame([2, 1], [Stock::where('option', 'Rojo')->value('quantity'), $verde->refresh()->quantity]);
+        $this->assertSame('Cascanueces (Canela, Verde) en Centro', $verde->label());
     }
 
     public function test_no_borra_sucursal_con_existencias(): void

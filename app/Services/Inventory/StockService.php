@@ -24,13 +24,14 @@ class StockService
         ?string $reason = null,
         ?Order $order = null,
         ?User $user = null,
+        string $option = '',
     ): StockMovement {
         if ($quantity === 0) {
             throw new InsufficientStockException('La cantidad no puede ser 0.');
         }
 
-        return DB::transaction(function () use ($branch, $product, $scent, $type, $quantity, $reason, $order, $user) {
-            $key = ['branch_id' => $branch->id, 'product_id' => $product->id, 'scent_id' => $scent->id];
+        return DB::transaction(function () use ($branch, $product, $scent, $type, $quantity, $reason, $order, $user, $option) {
+            $key = self::key($branch, $product, $scent, $option);
             Stock::query()->firstOrCreate($key);
             $stock = Stock::query()->where($key)->lockForUpdate()->first();
 
@@ -38,7 +39,7 @@ class StockService
 
             if ($result < 0) {
                 throw new InsufficientStockException(
-                    "No alcanza: {$product->name} ({$scent->name}) tiene {$stock->quantity} en {$branch->name}."
+                    "No alcanza: {$stock->label()} tiene {$stock->quantity}."
                 );
             }
 
@@ -56,15 +57,15 @@ class StockService
     }
 
     // Conteo físico: deja la existencia en $count
-    public function setCount(Branch $branch, Product $product, Scent $scent, int $count, ?string $reason = null, ?User $user = null): ?StockMovement
+    public function setCount(Branch $branch, Product $product, Scent $scent, int $count, ?string $reason = null, ?User $user = null, string $option = ''): ?StockMovement
     {
         if ($count < 0) {
             throw new InsufficientStockException('El conteo no puede ser negativo.');
         }
 
-        return DB::transaction(function () use ($branch, $product, $scent, $count, $reason, $user) {
+        return DB::transaction(function () use ($branch, $product, $scent, $count, $reason, $user, $option) {
             $current = (int) Stock::query()
-                ->where(['branch_id' => $branch->id, 'product_id' => $product->id, 'scent_id' => $scent->id])
+                ->where(self::key($branch, $product, $scent, $option))
                 ->lockForUpdate()
                 ->value('quantity');
 
@@ -72,7 +73,12 @@ class StockService
                 return null;
             }
 
-            return $this->move($branch, $product, $scent, StockMovementType::Ajuste, $count - $current, $reason ?: 'Conteo físico', user: $user);
+            return $this->move($branch, $product, $scent, StockMovementType::Ajuste, $count - $current, $reason ?: 'Conteo físico', user: $user, option: $option);
         });
+    }
+
+    private static function key(Branch $branch, Product $product, Scent $scent, string $option): array
+    {
+        return ['branch_id' => $branch->id, 'product_id' => $product->id, 'scent_id' => $scent->id, 'option' => trim($option)];
     }
 }

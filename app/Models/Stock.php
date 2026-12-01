@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 // Existencia de un producto y aroma en una sucursal. Cambia solo con StockService.
 class Stock extends Model
 {
-    protected $fillable = ['branch_id', 'product_id', 'scent_id', 'quantity', 'min_stock'];
+    protected $fillable = ['branch_id', 'product_id', 'scent_id', 'option', 'quantity', 'min_stock'];
 
     protected $casts = [
         'quantity' => 'integer',
@@ -38,6 +38,8 @@ class Stock extends Model
 
     public function label(): string
     {
-        return "{$this->product->name} ({$this->scent->name}) en {$this->branch->name}";
+        $variant = collect([$this->scent->name, $this->option])->filter()->join(', ');
+
+        return "{$this->product->name} ({$variant}) en {$this->branch->name}";
     }
 }

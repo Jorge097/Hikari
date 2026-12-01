@@ -7,6 +7,7 @@ use App\Models\Scent;
 use App\Models\Stock;
 use App\Services\Inventory\InsufficientStockException;
 use App\Services\Inventory\StockService;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -61,6 +62,24 @@ class StockActions
             ->required();
     }
 
+    // Color (u otra opción) solo si el producto la tiene
+    public static function optionSelect(Closure $product): Select
+    {
+        $values = fn (Get $get) => $product($get)?->optionValues() ?? [];
+
+        return Select::make('option')
+            ->label(fn (Get $get) => $product($get)?->option_label ?: 'Opción')
+            ->options(fn (Get $get) => array_combine($values($get), $values($get)) ?: [])
+            ->visible(fn (Get $get) => (bool) $product($get)?->hasOption())
+            ->required(fn (Get $get) => (bool) $product($get)?->hasOption())
+            ->in(fn (Get $get) => $values($get));
+    }
+
+    public static function optionColumn(): TextColumn
+    {
+        return TextColumn::make('option')->label('Color / opción')->placeholder('—')->searchable()->sortable();
+    }
+
     public static function initialFields(): array
     {
         return [
@@ -100,13 +119,13 @@ class StockActions
                 $service = app(StockService::class);
                 $quantity = (int) $data['quantity'];
                 $reason = $data['reason'] ?? null;
-                [$branch, $product, $scent, $user] = [$record->branch, $record->product, $record->scent, auth()->user()];
+                [$branch, $product, $scent, $user, $option] = [$record->branch, $record->product, $record->scent, auth()->user(), $record->option];
 
                 try {
                     match ($data['mode']) {
-                        'entrada' => $service->move($branch, $product, $scent, StockMovementType::Entrada, $quantity, $reason, user: $user),
-                        'salida' => $service->move($branch, $product, $scent, StockMovementType::Ajuste, -$quantity, $reason, user: $user),
-                        'conteo' => $service->setCount($branch, $product, $scent, $quantity, $reason, $user),
+                        'entrada' => $service->move($branch, $product, $scent, StockMovementType::Entrada, $quantity, $reason, user: $user, option: $option),
+                        'salida' => $service->move($branch, $product, $scent, StockMovementType::Ajuste, -$quantity, $reason, user: $user, option: $option),
+                        'conteo' => $service->setCount($branch, $product, $scent, $quantity, $reason, $user, $option),
                     };
                 } catch (InsufficientStockException $e) {
                     Notification::make()->title($e->getMessage())->danger()->send();
@@ -160,7 +179,7 @@ class StockActions
     // Alta de la combinación con stock inicial opcional
     public static function addInitial(int $branchId, int $productId, array $data): void
     {
-        $key = ['branch_id' => $branchId, 'product_id' => $productId, 'scent_id' => (int) $data['scent_id']];
+        $key = ['branch_id' => $branchId, 'product_id' => $productId, 'scent_id' => (int) $data['scent_id'], 'option' => trim((string) ($data['option'] ?? ''))];
 
         if (Stock::query()->where($key)->exists()) {
             Notification::make()->title('Esa combinación ya existe')->body('Usa "Ajustar stock" en su renglón.')->warning()->send();
@@ -171,7 +190,7 @@ class StockActions
         $stock = Stock::create($key + ['min_stock' => filled($data['min_stock'] ?? null) ? (int) $data['min_stock'] : null]);
 
         if (($quantity = (int) $data['quantity']) > 0) {
-            app(StockService::class)->move($stock->branch, $stock->product, $stock->scent, StockMovementType::Entrada, $quantity, 'Stock inicial', user: auth()->user());
+            app(StockService::class)->move($stock->branch, $stock->product, $stock->scent, StockMovementType::Entrada, $quantity, 'Stock inicial', user: auth()->user(), option: $stock->option);
         }
 
         Notification::make()->title('Agregado: '.$stock->label())->success()->send();

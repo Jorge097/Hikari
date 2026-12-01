@@ -10,7 +10,7 @@ class StockMovement extends Model
 {
     public const UPDATED_AT = null;
 
-    protected $fillable = ['branch_id', 'product_id', 'scent_id', 'type', 'quantity', 'resulting_stock', 'reason', 'order_id', 'user_id'];
+    protected $fillable = ['branch_id', 'product_id', 'scent_id', 'option', 'type', 'quantity', 'resulting_stock', 'reason', 'order_id', 'user_id'];
 
     protected $casts = [
         'type' => StockMovementType::class,

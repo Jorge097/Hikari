@@ -40,6 +40,7 @@ class StocksRelationManager extends RelationManager
             ->modifyQueryUsing(fn ($query) => $query->with(['branch', 'scent', 'product']))
             ->columns([
                 TextColumn::make('scent.name')->label('Aroma')->searchable()->sortable(),
+                StockActions::optionColumn(),
                 StockActions::quantityColumn(),
                 StockActions::minColumn(),
                 TextColumn::make('updated_at')->label('Último cambio')->dateTime('d/m/Y H:i'),
@@ -60,6 +61,7 @@ class StocksRelationManager extends RelationManager
                             ->options(fn () => Branch::query()->where('is_active', true)->orderBy('name')->pluck('name', 'id'))
                             ->required(),
                         StockActions::scentSelect(),
+                        StockActions::optionSelect(fn () => $this->getOwnerRecord()),
                         ...StockActions::initialFields(),
                     ])
                     ->action(fn (array $data) => StockActions::addInitial((int) $data['branch_id'], $this->getOwnerRecord()->id, $data)),
