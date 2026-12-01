@@ -75,7 +75,8 @@ class CheckoutController extends Controller
         try {
             $session = app(PaymentGateway::class)->createCheckoutSession(
                 $order,
-                route('checkout.success').'?session_id={CHECKOUT_SESSION_ID}',
+                // "pago" y no "session_id": el firewall de Neubox bloquea session_id
+                route('checkout.success').'?pago={CHECKOUT_SESSION_ID}',
                 route('checkout.cancel'),
             );
         } catch (\Throwable $e) {
@@ -101,7 +102,7 @@ class CheckoutController extends Controller
     public function success(Request $request): Response
     {
         // session_id[]=… daba error 500
-        $sessionId = $request->query('session_id');
+        $sessionId = $request->query('pago', $request->query('session_id'));
         abort_unless(is_string($sessionId) && $sessionId !== '', 404);
 
         $payment = Payment::with('order')

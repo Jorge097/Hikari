@@ -64,7 +64,8 @@ class CheckoutTest extends TestCase
         $this->assertSame('stripe', $payment->provider);
         $this->assertSame(PaymentStatus::Pendiente, $payment->status);
         $this->assertSame('cs_test_1', $payment->reference);
-        $this->assertStringContainsString('{CHECKOUT_SESSION_ID}', $this->gateway->sessions['cs_test_1']['successUrl']);
+        // El firewall de Neubox bloquea el parámetro session_id
+        $this->assertStringEndsWith('?pago={CHECKOUT_SESSION_ID}', $this->gateway->sessions['cs_test_1']['successUrl']);
     }
 
     public function test_exige_aceptar_aviso_de_privacidad(): void
@@ -280,12 +281,14 @@ class CheckoutTest extends TestCase
     {
         $this->post('/checkout', $this->checkoutData());
 
-        $this->get('/pedido/confirmado?session_id=cs_test_1')
+        $this->get('/pedido/confirmado?pago=cs_test_1')
             ->assertOk()
             ->assertSee('HK-001');
+        // Enlaces viejos con session_id siguen sirviendo
+        $this->get('/pedido/confirmado?session_id=cs_test_1')->assertOk();
 
-        $this->get('/pedido/confirmado?session_id=cs_otra')->assertNotFound();
-        $this->get('/pedido/confirmado?session_id[]=1')->assertNotFound();
+        $this->get('/pedido/confirmado?pago=cs_otra')->assertNotFound();
+        $this->get('/pedido/confirmado?pago[]=1')->assertNotFound();
         $this->get('/pedido/confirmado')->assertNotFound();
     }
 
