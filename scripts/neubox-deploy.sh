@@ -8,17 +8,30 @@ set -euo pipefail
 touch ~/deploy.lock
 exec >>~/deploy-"$(date +%Y%m%d-%H%M)".log 2>&1
 
-PHP=${PHP:-php}
+# El "php" del cron puede ser php-cgi (ignora los argumentos): busca uno de línea de comandos >= 8.2
+PHP=""
+for bin in ${PHP_BIN:-} /opt/cpanel/ea-php82/root/usr/bin/php /opt/cpanel/ea-php83/root/usr/bin/php \
+           /opt/alt/php82/usr/bin/php /opt/alt/php83/usr/bin/php /usr/local/bin/php /usr/bin/php; do
+    [ -x "$bin" ] || continue
+    if [ "$("$bin" -r 'echo PHP_SAPI === "cli" && PHP_VERSION_ID >= 80200 ? "ok" : "no";' 2>/dev/null)" = "ok" ]; then
+        PHP=$bin
+        break
+    fi
+done
+echo "== $(date) =="
+if [ -z "$PHP" ]; then
+    echo 'No hay PHP de línea de comandos >= 8.2. Disponibles:'
+    ls -d /opt/cpanel/ea-php*/root/usr/bin/php /opt/alt/php*/usr/bin/php 2>/dev/null || true
+    exit 1
+fi
+echo "PHP: $PHP"
+$PHP -v
 
 # El zip hecho en Windows se extrae con 0777/0666: carpetas 755, archivos 644
 chmod -R u=rwX,go=rX ~/Hikari ~/public_html
 chmod 640 ~/Hikari/.env
 
 cd ~/Hikari
-
-echo "== $(date) =="
-$PHP -v
-$PHP -r 'exit(PHP_VERSION_ID >= 80200 ? 0 : 1);' || { echo 'PHP menor a 8.2'; exit 1; }
 
 # Si algo falla aquí el sitio sigue en mantenimiento (se hace rollback)
 $PHP artisan migrate --force
