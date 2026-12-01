@@ -91,6 +91,18 @@ Genera `dist\hikari-<commit>.zip` (carpetas `Hikari\` y `public_html\`), sin `st
    - Charlotte entra al panel; Venta rápida abre y cierra un evento de prueba (se anula la venta);
    - código QR con el dominio real, probado con la cámara antes de imprimir.
 
+## 5b. Actualización sin mantenimiento
+
+Para cambios chicos con producción ya arriba (desde el 1-dic). El sitio sigue abierto; entre extraer y que corra el script puede haber un minuto con errores en páginas nuevas.
+
+1. 🔒 Respaldo de la base (phpMyAdmin → Exportar) y comprimir `~/Hikari` sin `vendor` como `Hikari-antes-<fecha>.zip`.
+2. Subir `hikari-<commit>.zip` y `neubox-deploy.sh` a `~/`. Borrar `~/deploy.lock` si existe.
+3. Extraer el zip en `/` **encima** de lo que hay: sobrescribe código, `build` y `vendor`; no trae `.env` ni `storage`, así que esos no se tocan.
+4. Enseguida, crear el cron `* * * * * bash ~/neubox-deploy.sh` (migra, cachea y corrige permisos). Al minuto revisar `~/deploy-*.log` hasta `== OK ==` y **borrar el cron**.
+5. Borrar el zip y `deploy.lock`.
+
+Rollback: extraer el zip de respaldo encima y, si la migración ya corrió, restaurar la base del paso 1.
+
 ## 6. Rollback
 
 Igual que `fase-6-deploy.md` (Rollback): mantenimiento, regresar `storage` a `Hikari_old`, renombrar carpetas y 🔒 restaurar el respaldo de la base del paso 5.1 (el código viejo no entiende las tablas nuevas).

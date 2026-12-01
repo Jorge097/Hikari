@@ -33,7 +33,7 @@ chmod 640 ~/Hikari/.env
 
 cd ~/Hikari
 
-# Si algo falla aquí el sitio sigue en mantenimiento (se hace rollback)
+# Si algo falla, el log lo dice y se hace rollback. up no hace nada si no hubo mantenimiento
 $PHP artisan migrate --force
 # Cargas iniciales solo con SEED=1: BranchSeeder pisaría lo editado en el panel
 if [ "${SEED:-0}" = "1" ]; then
