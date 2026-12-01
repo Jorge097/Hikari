@@ -82,7 +82,7 @@ Genera `dist\hikari-<commit>.zip` (carpetas `Hikari\` y `public_html\`), sin `st
    UPDATE users SET role = 'admin' WHERE id = 2;
    DELETE FROM users WHERE id = 3;
    ```
-   Charlotte pone su contraseña en `https://hikaricandlesandco.com/forgot-password` (le llega a `hikari@`) y la anota. Ensayado en `hikari_prodcopy2`.
+   Charlotte entra en `/panel_hikari` con `hikari@hikaricandlesandco.com` y la contraseña que ya usaba (30-nov: ya no hay página pública de restablecer contraseña). Ensayado en `hikari_prodcopy2`.
 8. Cron permanente de `fase-6-deploy.md` §7 (`schedule:run` cada minuto).
 9. ✅ El webhook live `https://hikaricandlesandco.com/stripe/webhook` y su `whsec_…` ya existen (30-nov). Después de subir, en Stripe → Webhooks → Tienda_webhook confirmar que los eventos de prueba lleguen con 200.
 10. Pruebas en vivo:
