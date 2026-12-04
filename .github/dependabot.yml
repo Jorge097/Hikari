@@ -1,5 +1,9 @@
 version: 2
 
+# Las versiones mayores de framework (Laravel, Filament, Inertia, React, Tailwind)
+# son migraciones planeadas, no actualizaciones automáticas: se ignoran aquí.
+# Vite y sus plugins llegan juntos en un solo PR para que no se rompan entre sí.
+
 updates:
   - package-ecosystem: composer
     directory: /
@@ -9,6 +13,13 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: "chore(deps)"
+    ignore:
+      - dependency-name: "laravel/framework"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "filament/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "inertiajs/*"
+        update-types: ["version-update:semver-major"]
     groups:
       menores:
         update-types: [minor, patch]
@@ -21,7 +32,20 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: "chore(deps)"
+    ignore:
+      - dependency-name: "react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@inertiajs/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "tailwindcss"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@tailwindcss/*"
+        update-types: ["version-update:semver-major"]
     groups:
+      vite:
+        patterns: ["vite", "laravel-vite-plugin", "@vitejs/*"]
       menores:
         update-types: [minor, patch]
 
