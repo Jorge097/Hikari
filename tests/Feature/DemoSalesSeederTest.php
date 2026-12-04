@@ -31,6 +31,12 @@ class DemoSalesSeederTest extends TestCase
         $this->assertSame(32, Order::count());
         $this->assertSame('HK-001', Order::orderBy('id')->value('folio'));
 
+        // Folios en orden cronológico
+        $this->assertSame(
+            Order::orderBy('created_at')->orderBy('id')->pluck('folio')->all(),
+            Order::orderBy('folio')->pluck('folio')->all(),
+        );
+
         $byStatus = Order::all()->countBy(fn ($order) => $order->status->value)->all();
         $this->assertSame(['pendiente' => 3, 'pagado' => 4, 'enviado' => 4, 'entregado' => 18, 'reembolsado' => 2, 'cancelado' => 1], array_merge(
             array_fill_keys(['pendiente', 'pagado', 'enviado', 'entregado', 'reembolsado', 'cancelado'], 0),

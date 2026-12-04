@@ -33,10 +33,12 @@ class StockMovementResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->with(['branch', 'product', 'user', 'order']))
+            ->modifyQueryUsing(fn ($query) => $query->with(['branch', 'product', 'scent', 'user', 'order']))
             ->columns([
                 TextColumn::make('created_at')->label('Fecha')->dateTime('d/m/Y H:i')->sortable(),
                 TextColumn::make('product.name')->label('Producto')->searchable(),
+                TextColumn::make('scent.name')->label('Aroma'),
+                TextColumn::make('option')->label('Color / opción')->placeholder('—'),
                 TextColumn::make('branch.name')->label('Sucursal'),
                 TextColumn::make('type')->label('Tipo')->badge(),
                 TextColumn::make('quantity')
@@ -53,6 +55,7 @@ class StockMovementResource extends Resource
                 SelectFilter::make('type')->label('Tipo')->options(StockMovementType::class),
                 SelectFilter::make('branch_id')->label('Sucursal')->relationship('branch', 'name'),
                 SelectFilter::make('product_id')->label('Producto')->relationship('product', 'name')->searchable(),
+                SelectFilter::make('scent_id')->label('Aroma')->relationship('scent', 'name')->searchable(),
             ]);
     }
 

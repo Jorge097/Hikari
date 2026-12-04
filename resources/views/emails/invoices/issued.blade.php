@@ -5,8 +5,8 @@ Adjuntamos el XML y el PDF del comprobante de tu pedido **{{ $invoice->order->fo
 
 | | |
 |:--|--:|
-| Receptor | {{ $invoice->receiver_name }} |
-| RFC | {{ $invoice->receiver_rfc }} |
+| Receptor | @md($invoice->receiver_name) |
+| RFC | @md($invoice->receiver_rfc) |
 | Folio fiscal (UUID) | {{ $invoice->uuid }} |
 | Total | ${{ number_format($invoice->total_cents / 100, 2) }} MXN |
 

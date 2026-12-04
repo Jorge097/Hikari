@@ -20,6 +20,9 @@ return new class extends Migration
             $table->string('state');
             $table->string('postal_code', 5);
             $table->string('references')->nullable();
+            $table->string('host_business')->nullable(); // Local dentro de otro negocio
+            $table->string('google_maps_url', 500)->nullable();
+            $table->json('opening_hours')->nullable(); // [{days: [...], opens: '11:00', closes: '18:00'}]
             $table->string('phone')->nullable();
             $table->boolean('is_active')->default(true);
             $table->boolean('is_main')->default(false); // De aquí salen los pedidos web
@@ -27,14 +30,16 @@ return new class extends Migration
             $table->softDeletes();
         });
 
-        // Existencias por sucursal y producto
+        // Existencias por sucursal, producto y aroma
         Schema::create('stocks', function (Blueprint $table) {
             $table->id();
             $table->foreignId('branch_id')->constrained();
             $table->foreignId('product_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('scent_id')->constrained();
             $table->unsignedInteger('quantity')->default(0);
+            $table->unsignedInteger('min_stock')->nullable(); // null = umbral global
             $table->timestamps();
-            $table->unique(['branch_id', 'product_id']);
+            $table->unique(['branch_id', 'product_id', 'scent_id']);
         });
 
         // Historial: el stock solo cambia con un movimiento
@@ -42,6 +47,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('branch_id')->constrained();
             $table->foreignId('product_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('scent_id')->constrained();
             $table->string('type');
             $table->integer('quantity'); // con signo
             $table->unsignedInteger('resulting_stock');

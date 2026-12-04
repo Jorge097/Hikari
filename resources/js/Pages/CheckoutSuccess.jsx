@@ -4,7 +4,7 @@ import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
 import { useCart } from '@/Hooks/useCart';
 
-export default function CheckoutSuccess({ auth, order }) {
+export default function CheckoutSuccess({ auth, order, shippingQuote = false }) {
     const { clearCart } = useCart();
 
     // El pedido ya existe: vacía el carrito
@@ -30,11 +30,13 @@ export default function CheckoutSuccess({ auth, order }) {
                         <p className="text-gray-600">
                             Tu folio es <span className="font-black text-neutral-900">{order.folio}</span>
                         </p>
-                        <p className="text-gray-600">Total: {total}</p>
+                        <p className="text-gray-600">{shippingQuote ? `Productos: ${total} + envío por cotizar` : `Total: ${total}`}</p>
                         <p className="text-sm text-gray-500">
-                            {paid
-                                ? 'Te enviamos la confirmación por correo.'
-                                : 'Si pagas con OXXO o transferencia SPEI, confirmaremos tu pedido cuando recibamos el pago. Te avisaremos por correo.'}
+                            {shippingQuote
+                                ? 'No se hizo ningún cargo. Te contactaremos por WhatsApp con el costo del envío nacional y la forma de pago.'
+                                : paid
+                                  ? 'Te enviamos la confirmación por correo.'
+                                  : 'Si pagas con OXXO o transferencia SPEI, confirmaremos tu pedido cuando recibamos el pago. Te avisaremos por correo.'}
                         </p>
                         {paid && (
                             <p className="text-sm text-gray-500">

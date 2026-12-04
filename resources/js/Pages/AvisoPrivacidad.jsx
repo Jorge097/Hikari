@@ -1,131 +1,149 @@
-import React from 'react';
-import { Head } from '@inertiajs/react';
-import Navbar from '@/Components/Navbar';
-import Footer from '@/Components/Footer';
+import { LegalDocument, LegalSection, MailLink, pending } from '@/Components/LegalDocument';
 
-function Section({ title, children }) {
+// Estructura según el art. 15 de la LFPDPPP (DOF 20-03-2025)
+const SECTIONS = [
+    ['responsable', 'Responsable'],
+    ['datos', 'Datos que tratamos'],
+    ['finalidades', 'Para qué los usamos'],
+    ['limitar', 'Cómo limitar su uso'],
+    ['terceros', 'Con quién los compartimos'],
+    ['arco', 'Tus derechos ARCO'],
+    ['conservacion', 'Conservación y seguridad'],
+    ['cookies', 'Cookies'],
+    ['cambios', 'Cambios a este aviso'],
+    ['autoridad', 'Autoridad'],
+];
+
+export default function AvisoPrivacidad({ privacy }) {
+    const contact = <MailLink email={privacy.email} />;
+    const responsible = pending(privacy.responsible, 'nombre del responsable');
+
     return (
-        <section className="space-y-3">
-            <h2 className="text-xl font-bold text-neutral-900">{title}</h2>
-            <div className="space-y-3 text-neutral-700 leading-relaxed">{children}</div>
-        </section>
-    );
-}
+        <LegalDocument
+            title="Aviso de privacidad integral"
+            intro="Te explicamos qué datos personales usamos cuando compras en nuestra tienda, para qué y cómo puedes controlarlos, conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares."
+            version={privacy.version}
+            sections={SECTIONS}
+        >
+            <LegalSection id="responsable" n={1} title="Responsable">
+                <p>
+                    <strong className="text-neutral-900">{responsible}</strong>, quien opera la marca Hikari Candles &amp; Co., con domicilio
+                    en {pending(privacy.address, 'domicilio')}, es responsable del tratamiento de tus datos personales.
+                </p>
+                <p>Para cualquier tema de privacidad escríbenos a {contact}{privacy.phone && <> o llámanos al {privacy.phone}</>}.</p>
+            </LegalSection>
 
-// Dato pendiente de completar por el responsable
-const pending = (value, label) => value || <mark className="bg-amber-100 px-1">[{label} pendiente]</mark>;
+            <LegalSection id="datos" n={2} title="Datos que tratamos">
+                <p>Cuando haces un pedido, solicitas una factura o nos contactas, podemos tratar:</p>
+                <ul>
+                    <li><strong className="text-neutral-900">Identificación y contacto:</strong> nombre, correo electrónico y teléfono.</li>
+                    <li><strong className="text-neutral-900">Entrega:</strong> el local donde recoges o tu dirección, ciudad, estado y código postal.</li>
+                    <li><strong className="text-neutral-900">Facturación</strong> (solo si la pides): RFC, nombre o razón social, régimen fiscal, código postal fiscal y uso del CFDI.</li>
+                    <li><strong className="text-neutral-900">Pedido:</strong> productos, aromas, colores, notas, fecha del evento y estado del pago.</li>
+                </ul>
+                <p>
+                    <strong className="text-neutral-900">No tratamos datos personales sensibles.</strong> Los datos de tu tarjeta los captura
+                    y procesa directamente nuestro proveedor de pagos (Stripe); nosotros nunca los recibimos ni los guardamos.
+                </p>
+            </LegalSection>
 
-export default function AvisoPrivacidad({ auth, privacy }) {
-    const contact = pending(privacy.email, 'correo de contacto');
+            <LegalSection id="finalidades" n={3} title="Para qué los usamos">
+                <p><strong className="text-neutral-900">Finalidades necesarias</strong> para atender tu compra (no requieren tu consentimiento porque derivan de la relación contigo):</p>
+                <ul>
+                    <li>Registrar, cobrar, preparar y entregar tu pedido.</li>
+                    <li>Enviarte la confirmación y los avisos sobre tu pedido, y darte atención.</li>
+                    <li>Emitir tu factura (CFDI) cuando la solicites y cumplir obligaciones fiscales y contables.</li>
+                    <li>Atender aclaraciones, cambios o reembolsos.</li>
+                </ul>
+                <p><strong className="text-neutral-900">Finalidades secundarias</strong> (requieren tu consentimiento y puedes negarte sin que afecte tu compra):</p>
+                <ul>
+                    <li>Enviarte novedades, promociones o encuestas de satisfacción.</li>
+                </ul>
+                <p>Si no quieres que usemos tus datos para las finalidades secundarias, escríbenos a {contact} en cualquier momento.</p>
+            </LegalSection>
 
-    return (
-        <div className="flex flex-col min-h-screen bg-neutral-50">
-            <Head title="Aviso de privacidad - Hikari" />
-            <Navbar auth={auth} />
+            <LegalSection id="limitar" n={4} title="Cómo limitar su uso o divulgación">
+                <p>
+                    Puedes pedirnos que dejemos de usar tus datos para promociones o que limitemos su uso escribiendo a {contact}.
+                    Te incluiremos en nuestra lista interna de exclusión y te confirmaremos por el mismo medio.
+                </p>
+                <p>
+                    Para no recibir llamadas o mensajes publicitarios de empresas en general, también puedes inscribirte en el
+                    Registro Público para Evitar Publicidad (REPEP) de la Profeco.
+                </p>
+            </LegalSection>
 
-            <main className="flex-grow">
-                <article className="max-w-3xl mx-auto px-4 sm:px-6 py-12 space-y-8">
-                    <header className="space-y-2">
-                        <h1 className="text-3xl font-bold text-neutral-900">Aviso de privacidad integral</h1>
-                        <p className="text-sm text-gray-500">Última actualización: {privacy.version}</p>
-                    </header>
+            <LegalSection id="terceros" n={5} title="Con quién los compartimos">
+                <p>Para cumplir las finalidades necesarias, tus datos los tratan proveedores que actúan por nuestra cuenta y bajo nuestras instrucciones:</p>
+                <ul>
+                    <li><strong className="text-neutral-900">Stripe</strong>, procesador de pagos (puede tratarlos fuera de México).</li>
+                    <li><strong className="text-neutral-900">Empresas de paquetería</strong>, para entregar tu pedido.</li>
+                    <li><strong className="text-neutral-900">WhatsApp (Meta)</strong>, si nos escribes o haces tu pedido por ese medio.</li>
+                    <li><strong className="text-neutral-900">Proveedor autorizado de certificación (PAC)</strong> y nuestro contador, para facturar y cumplir obligaciones fiscales.</li>
+                    <li><strong className="text-neutral-900">Proveedores de hospedaje web y correo electrónico.</strong></li>
+                </ul>
+                <p>
+                    Solo compartiremos tus datos con autoridades cuando una ley o una orden judicial lo exijan. No vendemos tus datos ni
+                    los transferimos a terceros para fines propios de ellos, por lo que no realizamos transferencias que requieran tu consentimiento.
+                </p>
+            </LegalSection>
 
-                    <Section title="1. Responsable">
-                        <p>
-                            <strong>{privacy.responsible}</strong>, con domicilio en {pending(privacy.address, 'domicilio')}, es responsable
-                            del tratamiento de tus datos personales conforme a la Ley Federal de Protección de Datos Personales en Posesión
-                            de los Particulares.
-                        </p>
-                    </Section>
+            <LegalSection id="arco" n={6} title="Tus derechos ARCO y la revocación del consentimiento">
+                <p>
+                    Puedes <strong className="text-neutral-900">acceder</strong> a tus datos, <strong className="text-neutral-900">rectificarlos</strong>,
+                    pedir su <strong className="text-neutral-900">cancelación</strong> u <strong className="text-neutral-900">oponerte</strong> a su
+                    tratamiento, así como revocar tu consentimiento. Envía tu solicitud a {contact} con:
+                </p>
+                <ul>
+                    <li>Tu nombre y un correo o medio para responderte.</li>
+                    <li>Una identificación oficial (o la de tu representante y el documento que acredite la representación).</li>
+                    <li>La descripción clara de los datos y del derecho que quieres ejercer y, si aplica, el folio de tu pedido.</li>
+                    <li>Para rectificar, el dato correcto y, si es necesario, un documento que lo respalde.</li>
+                </ul>
+                <p>
+                    Te responderemos en un máximo de <strong className="text-neutral-900">20 días</strong> desde que recibamos tu solicitud y, si
+                    procede, la haremos efectiva dentro de los <strong className="text-neutral-900">15 días</strong> siguientes. Estos plazos solo
+                    pueden ampliarse una vez por un periodo igual cuando el caso lo justifique, y te avisaremos. La respuesta y, en su caso, la
+                    copia de tus datos te las enviaremos por correo electrónico.
+                </p>
+                <p>
+                    Algunos datos (por ejemplo, los de tus facturas) debemos conservarlos aunque pidas su cancelación, mientras lo exijan
+                    las leyes fiscales.
+                </p>
+            </LegalSection>
 
-                    <Section title="2. Datos que recabamos">
-                        <p>Cuando haces un pedido, nos contactas o solicitas factura, podemos recabar:</p>
-                        <ul className="list-disc pl-6 space-y-1">
-                            <li>Identificación y contacto: nombre, correo electrónico y teléfono.</li>
-                            <li>Entrega: dirección, ciudad, estado y código postal.</li>
-                            <li>Facturación (solo si la solicitas): RFC, nombre o razón social, régimen fiscal, código postal fiscal y uso de CFDI.</li>
-                            <li>Detalles del pedido: productos, notas y fecha del evento.</li>
-                        </ul>
-                        <p>
-                            No recabamos datos personales sensibles. Los datos de tu tarjeta los captura y procesa directamente
-                            nuestro proveedor de pagos (Stripe); nosotros no los recibimos ni los almacenamos.
-                        </p>
-                    </Section>
+            <LegalSection id="conservacion" n={7} title="Conservación y seguridad">
+                <p>
+                    Guardamos tus datos mientras sean necesarios para tu pedido y, después, solo durante los plazos que exigen las
+                    leyes fiscales y mercantiles. Al terminar esos plazos los eliminamos.
+                </p>
+                <p>
+                    El sitio usa conexión cifrada (HTTPS) y solo personal autorizado entra al panel de administración, con permisos
+                    limitados según su función.
+                </p>
+            </LegalSection>
 
-                    <Section title="3. Finalidades">
-                        <p><strong>Finalidades necesarias</strong> para la relación contigo:</p>
-                        <ul className="list-disc pl-6 space-y-1">
-                            <li>Registrar, cobrar, preparar y entregar tus pedidos.</li>
-                            <li>Enviarte confirmaciones, avisos de envío y darte atención.</li>
-                            <li>Emitir facturas (CFDI) cuando las solicites y cumplir obligaciones fiscales y contables.</li>
-                            <li>Atender aclaraciones, cambios o reembolsos.</li>
-                        </ul>
-                        <p><strong>Finalidades adicionales</strong> (puedes negarte sin afectar tu compra):</p>
-                        <ul className="list-disc pl-6 space-y-1">
-                            <li>Enviarte novedades, promociones o encuestas de satisfacción.</li>
-                        </ul>
-                        <p>Si no deseas que usemos tus datos para las finalidades adicionales, escríbenos a {contact}.</p>
-                    </Section>
+            <LegalSection id="cookies" n={8} title="Cookies y almacenamiento en tu navegador">
+                <p>
+                    Usamos solo cookies necesarias para que el sitio funcione (sesión y protección de formularios) y guardamos tu
+                    carrito en el almacenamiento local de tu navegador. <strong className="text-neutral-900">No usamos cookies de
+                    publicidad ni de rastreo.</strong> Puedes borrarlas desde la configuración de tu navegador; el carrito se vaciará.
+                </p>
+            </LegalSection>
 
-                    <Section title="4. Con quién compartimos tus datos">
-                        <p>Para cumplir las finalidades necesarias, tus datos pueden ser tratados por proveedores que actúan por nuestra cuenta:</p>
-                        <ul className="list-disc pl-6 space-y-1">
-                            <li>Procesador de pagos (Stripe), para cobrar tu pedido.</li>
-                            <li>Empresas de paquetería, para entregar tu pedido.</li>
-                            <li>Proveedor autorizado de certificación (PAC) y nuestro contador, para facturación y obligaciones fiscales.</li>
-                            <li>Proveedores de hospedaje web y correo electrónico.</li>
-                        </ul>
-                        <p>
-                            También podremos compartirlos con autoridades cuando una ley lo exija. No vendemos ni compartimos tus datos con
-                            terceros para fines propios de ellos.
-                        </p>
-                    </Section>
+            <LegalSection id="cambios" n={9} title="Cambios a este aviso">
+                <p>
+                    Publicaremos cualquier cambio en esta misma página, con su fecha de actualización arriba. Si cambian las finalidades
+                    para las que necesitamos tu consentimiento, te lo pediremos de nuevo.
+                </p>
+            </LegalSection>
 
-                    <Section title="5. Derechos ARCO y revocación del consentimiento">
-                        <p>
-                            Puedes solicitar el <strong>acceso</strong>, <strong>rectificación</strong>, <strong>cancelación</strong> u{' '}
-                            <strong>oposición</strong> al tratamiento de tus datos, así como revocar tu consentimiento o limitar su uso,
-                            enviando un correo a {contact} con:
-                        </p>
-                        <ul className="list-disc pl-6 space-y-1">
-                            <li>Tu nombre y un medio para responderte.</li>
-                            <li>Una copia de tu identificación (o la de tu representante y el documento que lo acredite).</li>
-                            <li>La descripción clara de lo que solicitas y, si aplica, el folio de tu pedido.</li>
-                        </ul>
-                        <p>
-                            Te responderemos en los plazos que establece la ley. Algunos datos debemos conservarlos por obligaciones
-                            fiscales aunque solicites su cancelación.
-                        </p>
-                    </Section>
-
-                    <Section title="6. Cookies y almacenamiento en tu navegador">
-                        <p>
-                            Usamos cookies necesarias para el funcionamiento del sitio (sesión y seguridad) y guardamos tu carrito en el
-                            almacenamiento local de tu navegador. No usamos cookies de publicidad. Puedes borrarlas desde la configuración
-                            de tu navegador.
-                        </p>
-                    </Section>
-
-                    <Section title="7. Cambios a este aviso">
-                        <p>
-                            Cualquier cambio se publicará en esta misma página con su fecha de actualización. Si cambian las finalidades
-                            necesarias, te pediremos nuevamente tu consentimiento.
-                        </p>
-                    </Section>
-
-                    <Section title="8. Contacto">
-                        <p>
-                            Correo: {contact} · Teléfono / WhatsApp: {privacy.phone}
-                        </p>
-                        <p className="text-sm text-gray-500">
-                            Si consideras que tu derecho a la protección de datos ha sido vulnerado, puedes acudir a la autoridad
-                            competente en la materia.
-                        </p>
-                    </Section>
-                </article>
-            </main>
-
-            <Footer />
-        </div>
+            <LegalSection id="autoridad" n={10} title="Autoridad">
+                <p>
+                    Si consideras que tu derecho a la protección de datos personales ha sido vulnerado, puedes acudir a la Secretaría
+                    Anticorrupción y Buen Gobierno, autoridad en la materia.
+                </p>
+            </LegalSection>
+        </LegalDocument>
     );
 }

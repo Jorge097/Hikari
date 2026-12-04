@@ -82,6 +82,9 @@ class DemoSalesSeeder extends Seeder
             return;
         }
 
+        // Pedidos de demo: sin aviso de pedido nuevo
+        config(['hikari.order_alert_emails' => []]);
+
         $products = Product::query()->where('price', '>', 0)->orderBy('id')->get();
         if ($products->isEmpty()) {
             $this->command?->error('No hay productos con precio.');
@@ -103,7 +106,11 @@ class DemoSalesSeeder extends Seeder
                 'cfdi_use' => 'G03',
             ]));
 
-            foreach (self::ORDERS as $n => [$daysAgo, $status, $paidWith, $shipping, $invoice]) {
+            // Del más antiguo al más reciente: HK-001 es el primero en el tiempo
+            $orders = self::ORDERS;
+            uksort($orders, fn ($a, $b) => [self::ORDERS[$b][0], $a] <=> [self::ORDERS[$a][0], $b]);
+
+            foreach ($orders as $n => [$daysAgo, $status, $paidWith, $shipping, $invoice]) {
                 $this->createOrder($n, $customers[$n % $customers->count()], $products, $daysAgo, $status, $paidWith, $shipping, $invoice);
             }
         });
@@ -164,6 +171,7 @@ class DemoSalesSeeder extends Seeder
 
             if (in_array($status, ['enviado', 'entregado', 'entregado_parcial'], true)) {
                 [$carrier, $url] = self::CARRIERS[$n % count(self::CARRIERS)];
+                $order->forceFill(['status' => OrderStatus::EnProduccion])->save();
                 $order->forceFill([
                     'carrier' => $carrier,
                     'tracking_number' => (string) (7000000000 + $n * 104729),

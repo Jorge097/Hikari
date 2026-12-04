@@ -8,7 +8,7 @@ Cada paso marcado con 🔒 necesita el "sí" de Jorge en el momento (regla 1 del
 
 ## 0. Contexto
 
-- **Producción ya está viva** (`hikaricandlesandco.com`, commit `08a9a1a` de marzo) con productos, imágenes y usuarios reales. Las imágenes **solo existen en el servidor** (`~/Hikari/storage/app/public`). El deploy **no debe tocar `storage/` ni `.env`**.
+- **Producción ya está viva** (`hikaricandlesandco.com`, commit `27b0a1a` de marzo) con productos, imágenes y usuarios reales. Las imágenes **solo existen en el servidor** (`~/Hikari/storage/app/public`). El deploy **no debe tocar `storage/` ni `.env`**.
 - Estructura en Neubox (la que espera `public/index.php`):
 
 ```
@@ -17,6 +17,33 @@ Cada paso marcado con 🔒 necesita el "sí" de Jorge en el momento (regla 1 del
 ```
 
 - Llegan 7 migraciones nuevas (fases 1–5). `rebuild_orders_tables` **se detiene sola** si las tablas viejas `orders`/`order_items` de producción tienen datos; por eso primero se ensaya con una copia de la base de producción.
+
+### 0.1 Revisión del respaldo de producción (2026-11-24)
+
+Respaldo de cPanel revisado en local (`C:\HikariProd`, fuera del repo). Solo lectura.
+
+- **Código en el servidor:** commit `27b0a1a` (2026-03-18), 49 commits atrás de `main`.
+  - Tenía dos ediciones hechas a mano en el servidor:
+    - la ruta `/facebook-catalogo.xml`, que ya está en el repo (`MetaCatalogController`) con la misma URL;
+    - un cambio en `Navbar.jsx` que ya está superado.
+- **Base en uso:** `hikaric1_Hikari_tienda`, MariaDB 11.4.
+  - Tiene 45 productos, 10 categorías, 20 aromas, 3 tamaños, 3 usuarios y **0 pedidos**.
+  - `hikaric1_Hikari` está vacía y no se usa.
+- **Ensayo de migraciones:** las 11 migraciones pendientes corrieron sin error sobre una copia (`hikari_prodcopy` en el MySQL 8 local).
+  - Después de migrar, todas las páginas públicas, el feed y el login del panel responden 200.
+- **Roles:** los 3 usuarios quedan con `role = null` después de migrar. **Sin `ADMIN_EMAILS` en el `.env` nadie entra al panel.**
+- **Imágenes:** las 45 que usa el catálogo existen. Hay 35 archivos huérfanos (no estorban).
+- **Enlace de storage:** `public_html/storage` ya existe. El servidor **no permite `symlink()`**, así que no hay que borrarlo ni recrearlo; `storage:link` fallaría.
+- **PHP:** 8.2 (CloudLinux), con `intl`, `zip`, `xmlreader`, `fileinfo`, `mbstring`, `gd` y `pdo_mysql`. Cumple con `composer.lock`.
+- **Sin SSH ni Terminal en el plan actual.** Ya se pidió a soporte de Neubox.
+- **Basura en `public_html`** para quitar en el deploy 🔒: `Enlace.php`, `error_log` (público, expone rutas) y `build.zip`.
+- **`.env` actual:**
+  - `APP_URL` tiene un espacio al inicio;
+  - `LOG_LEVEL=debug`;
+  - `MAIL_MAILER=log`;
+  - `SESSION_DRIVER=file`;
+  - faltan Stripe, `ADMIN_EMAILS` y las variables del aviso de privacidad.
+- **Después de migrar:** correr `php artisan db:seed --class=BranchSeeder --force` para cargar los 3 locales de Conócenos e inventario.
 
 ## 1. Datos que faltan (bloquean el deploy)
 
@@ -75,10 +102,11 @@ Genera `dist\hikari-<commit>.zip` desde el último commit, con `vendor` sin depe
    - `checkout.session.async_payment_succeeded`
    - `checkout.session.async_payment_failed`
    - `checkout.session.expired`
+   - `refund.created`, `refund.updated` y `refund.failed` (reembolsos hechos en Stripe llegan al panel)
 
    Copiar su `whsec_…` al `.env` y correr `php artisan config:cache`.
 8. `php artisan up`.
-9. Compra real pequeña (por ejemplo, $10 MXN con un producto temporal o una vela barata), confirmar pedido, correo y panel, y **reembolsarla desde Stripe**.
+9. Compra real pequeña (por ejemplo, $10 MXN con un producto temporal o una vela barata), confirmar pedido, correo y panel, y **reembolsarla desde Stripe**: el pedido debe quedar «Reembolsado» en el panel.
 
 ### Rollback (si algo sale mal)
 
@@ -94,7 +122,8 @@ cd ~/Hikari
 php -v                                  # ≥ 8.2
 php artisan down --refresh=15           # solo producción
 php artisan migrate --force             # 🔒 tras el respaldo
-php artisan storage:link                # o: ln -s ~/Hikari/storage/app/public ~/public_html/storage
+php artisan db:seed --class=BranchSeeder --force   # 3 locales (solo la primera vez)
+# storage:link NO: el enlace public_html/storage ya existe y symlink() está deshabilitado
 php artisan optimize                    # config, rutas, vistas y eventos en caché
 php artisan filament:optimize
 php artisan hikari:preflight
@@ -162,8 +191,10 @@ HIKARI_CFDI_EXPEDITION_PLACE=
 Un solo cron, **cada minuto**:
 
 ```
-* * * * * cd ~/Hikari && php artisan schedule:run >> /dev/null 2>&1
+* * * * * cd ~/Hikari && /opt/cpanel/ea-php82/root/usr/bin/php artisan schedule:run >> /dev/null 2>&1
 ```
+
+En Neubox, `php` a secas en el cron es `php-cgi`: ignora `schedule:run` y no falla (30-nov). Siempre la ruta completa.
 
 Con `HIKARI_QUEUE_VIA_SCHEDULER=true` ese cron también procesa la cola (correos y cierres) sin un proceso permanente.
 

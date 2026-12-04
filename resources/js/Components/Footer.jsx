@@ -1,6 +1,8 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 
 export default function Footer() {
+    // Número de ventas desde .env (HIKARI_WHATSAPP_SALES)
+    const { whatsapp } = usePage().props;
 
     const whatsappMessage = encodeURIComponent(
         "Buenas tardes, me gustaría obtener más información de su producto"
@@ -33,20 +35,24 @@ export default function Footer() {
                     <a
                         href="https://instagram.com/hikari.candlesandco"
                         target="_blank"
+                        rel="noopener noreferrer"
                         className="flex items-center gap-2 hover:text-orange-400"
                     >
                         <img src="/images/Insta.png" className="w-5" />
                         Instagram
                     </a>
 
-                    <a
-                        href={`https://wa.me/528717811541?text=${whatsappMessage}`}
-                        target="_blank"
-                        className="flex items-center gap-2 hover:text-green-400"
-                    >
-                        <img src="/images/Whatsapp.png" className="w-5" />
-                        WhatsApp
-                    </a>
+                    {whatsapp && (
+                        <a
+                            href={`${whatsapp.url}?text=${whatsappMessage}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-2 hover:text-green-400"
+                        >
+                            <img src="/images/Whatsapp.png" className="w-5" alt="" />
+                            WhatsApp
+                        </a>
+                    )}
 
                 </div>
 
@@ -54,13 +60,17 @@ export default function Footer() {
                 {/* DERECHA */}
                 <div className="flex flex-col items-center md:items-end justify-center gap-2 text-sm text-neutral-400">
 
-                    <Link href={route('invoice.request')} className="hover:text-orange-400 underline-offset-4 hover:underline">
-                        Solicitar factura
-                    </Link>
-
-                    <Link href={route('privacy')} className="hover:text-orange-400 underline-offset-4 hover:underline">
-                        Aviso de privacidad
-                    </Link>
+                    {[
+                        ['invoice.request', 'Solicitar factura'],
+                        ['shipping', 'Política de envíos'],
+                        ['returns', 'Devoluciones y cancelaciones'],
+                        ['terms', 'Términos y condiciones'],
+                        ['privacy', 'Aviso de privacidad'],
+                    ].map(([name, label]) => (
+                        <Link key={name} href={route(name)} className="hover:text-orange-400 underline-offset-4 hover:underline">
+                            {label}
+                        </Link>
+                    ))}
 
                     <span>© {new Date().getFullYear()} Hikari Candles</span>
 

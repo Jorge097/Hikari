@@ -2,10 +2,12 @@
 
 namespace Tests\Feature\Orders;
 
+use App\Enums\DeliveryMethod;
 use App\Enums\OrderOrigin;
 use App\Enums\OrderStatus;
 use App\Filament\Admin\Resources\Orders\Pages\CreateOrder;
 use App\Filament\Admin\Resources\Orders\Pages\ListOrders;
+use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\User;
@@ -40,6 +42,27 @@ class OrderPanelTest extends TestCase
         $this->get('/panel_hikari/orders/create')->assertOk();
         $this->get("/panel_hikari/orders/{$order->id}/edit")->assertOk()->assertSee('HK-001');
         $this->get('/panel_hikari/customers')->assertOk();
+    }
+
+    public function test_lista_muestra_y_filtra_por_local(): void
+    {
+        $branch = fn (string $name) => Branch::create([
+            'name' => $name, 'street' => 'Morelos', 'exterior_number' => '100', 'neighborhood' => 'Centro',
+            'city' => 'Torreón', 'state' => 'Coahuila', 'postal_code' => '27000',
+        ]);
+        $norte = $branch('Local Norte');
+        $sur = $branch('Local Sur');
+        $customer = Customer::factory()->create();
+        $enNorte = $customer->orders()->create(['delivery_method' => DeliveryMethod::Recoger, 'pickup_branch_id' => $norte->id]);
+        $enSur = $customer->orders()->create(['delivery_method' => DeliveryMethod::Recoger, 'pickup_branch_id' => $sur->id]);
+        $domicilio = $customer->orders()->create(['delivery_method' => DeliveryMethod::Domicilio]);
+
+        Livewire::test(ListOrders::class)
+            ->assertSee('Local Norte')
+            ->assertSee('Domicilio local')
+            ->filterTable('pickup_branch_id', $norte->id)
+            ->assertCanSeeTableRecords([$enNorte])
+            ->assertCanNotSeeTableRecords([$enSur, $domicilio]);
     }
 
     public function test_usuario_no_admin_no_entra(): void

@@ -4,7 +4,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class extends Migration
+{
     /**
      * Run the migrations.
      */
@@ -15,11 +16,11 @@ return new class extends Migration {
             // Relacion -> Festividad
             $table->foreignId('category_id')->constrained()->onDelete('cascade');
 
-            $table->string('name');   //Nombre de la vela
+            $table->string('name');   // Nombre de la vela
             $table->string('slug')->unique();
             $table->text('description');
             $table->decimal('price', 8, 2);
-            $table->string('size')->nullable();  
+            $table->string('size')->nullable();
             $table->boolean('is_seasonal')->default(false); // Es de la temporada? Si/No
             $table->string('image')->nullable();
             $table->timestamps();

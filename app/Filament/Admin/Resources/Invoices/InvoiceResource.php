@@ -108,6 +108,7 @@ class InvoiceResource extends Resource
                 ViewAction::make(),
                 EditAction::make(),
                 self::stampAction(),
+                self::markIssuedAction(),
                 ActionGroup::make([
                     self::downloadAction('xml'),
                     self::downloadAction('pdf'),
@@ -118,13 +119,47 @@ class InvoiceResource extends Resource
             ]);
     }
 
+    // Sin credenciales del PAC las facturas se emiten a mano en el portal del SAT
+    public static function pacEnabled(): bool
+    {
+        return filled(config('services.facturama.user')) && filled(config('services.facturama.password'));
+    }
+
+    public static function markIssuedAction(): Action
+    {
+        return Action::make('mark_issued')
+            ->label('Marcar como emitida')
+            ->icon(Heroicon::OutlinedCheckBadge)
+            ->color('success')
+            ->visible(fn (Invoice $record) => ! self::pacEnabled() && auth()->user()->isAdmin()
+                && in_array($record->status, [InvoiceStatus::Solicitada, InvoiceStatus::Error], true))
+            ->schema([
+                TextInput::make('uuid')
+                    ->label('Folio fiscal (UUID) del SAT')
+                    ->uuid()
+                    ->required(),
+            ])
+            ->modalDescription('Captura el folio fiscal de la factura que emitiste en el portal del SAT. El PDF y el XML se los mandas al cliente desde ahí.')
+            ->action(function (Invoice $record, array $data) {
+                $record->update([
+                    'status' => InvoiceStatus::Timbrada,
+                    'provider' => 'sat-manual',
+                    'uuid' => strtoupper(trim($data['uuid'])),
+                    'stamped_at' => now(),
+                    'error_message' => null,
+                ]);
+
+                Notification::make()->title("Factura emitida ({$record->order->folio})")->success()->send();
+            });
+    }
+
     public static function stampAction(): Action
     {
         return Action::make('stamp')
             ->label('Timbrar')
             ->icon(Heroicon::OutlinedCheckBadge)
             ->color('success')
-            ->visible(fn (Invoice $record) => auth()->user()->isAdmin()
+            ->visible(fn (Invoice $record) => self::pacEnabled() && auth()->user()->isAdmin()
                 && in_array($record->status, [InvoiceStatus::Solicitada, InvoiceStatus::Error], true))
             ->requiresConfirmation()
             ->modalDescription('Se emitirá el CFDI ante el SAT y se enviará al cliente. Revisa que RFC, nombre, régimen y CP coincidan con su constancia.')
@@ -148,7 +183,7 @@ class InvoiceResource extends Resource
         return Action::make('fetch_files')
             ->label('Obtener XML/PDF del PAC')
             ->icon(Heroicon::OutlinedArrowPath)
-            ->visible(fn (Invoice $record) => auth()->user()->isAdmin() && $record->uuid && (! $record->xml_path || ! $record->pdf_path))
+            ->visible(fn (Invoice $record) => self::pacEnabled() && auth()->user()->isAdmin() && $record->uuid && (! $record->xml_path || ! $record->pdf_path))
             ->action(fn (Invoice $record) => self::run(
                 fn () => app(InvoiceService::class)->storeFiles($record),
                 'Archivos actualizados',
@@ -161,7 +196,7 @@ class InvoiceResource extends Resource
             ->label('Cancelar CFDI')
             ->icon(Heroicon::OutlinedXCircle)
             ->color('danger')
-            ->visible(fn (Invoice $record) => auth()->user()->isAdmin()
+            ->visible(fn (Invoice $record) => self::pacEnabled() && auth()->user()->isAdmin()
                 && in_array($record->status, [InvoiceStatus::Timbrada, InvoiceStatus::CancelacionPendiente], true))
             ->schema([
                 Select::make('motive')
@@ -193,7 +228,7 @@ class InvoiceResource extends Resource
             ->label('Nota de crédito')
             ->icon(Heroicon::OutlinedReceiptRefund)
             ->color('warning')
-            ->visible(fn (Invoice $record) => auth()->user()->isAdmin()
+            ->visible(fn (Invoice $record) => self::pacEnabled() && auth()->user()->isAdmin()
                 && ! $record->isCreditNote() && $record->status === InvoiceStatus::Timbrada)
             ->schema([
                 // En pesos; por defecto lo reembolsado

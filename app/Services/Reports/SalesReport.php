@@ -3,6 +3,7 @@
 namespace App\Services\Reports;
 
 use App\Enums\InvoiceStatus;
+use App\Enums\OrderOrigin;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
 use App\Models\Order;
@@ -29,6 +30,9 @@ class SalesReport
         'payment_method' => 'Método de pago',
         'status' => 'Estado',
         'origin' => 'Origen',
+        'delivery' => 'Entrega',
+        'pieces' => 'Piezas',
+        'products' => 'Productos',
         'stripe_payment_id' => 'ID de pago Stripe',
         'cfdi_uuid' => 'UUID CFDI',
         'fee' => 'Comisión Stripe',
@@ -66,7 +70,7 @@ class SalesReport
     public static function rows(Builder $query): Collection
     {
         return $query
-            ->with(['customer', 'payments', 'invoices'])
+            ->with(['customer', 'payments', 'invoices', 'items', 'pickupBranch'])
             ->orderBy('paid_at')
             ->orderBy('id')
             ->get()
@@ -112,10 +116,27 @@ class SalesReport
             'payment_method' => $payment?->method?->getLabel(),
             'status' => $order->status->getLabel(),
             'origin' => $order->origin->getLabel(),
+            'delivery' => self::delivery($order),
+            'pieces' => (int) $order->items->sum('quantity'),
+            'products' => $order->items
+                ->map(fn ($item) => $item->quantity.'× '.$item->product_name.($item->option ? " ({$item->option})" : ''))
+                ->implode('; '),
             'stripe_payment_id' => $payment?->stripe_payment_intent_id,
             'cfdi_uuid' => $invoice?->uuid,
             'fee_cents' => $fees->isEmpty() ? null : (int) $fees->sum('fee_cents'),
         ];
+    }
+
+    // "Recoger en local (Hospital Ángeles)", "Domicilio local", "Bazar"
+    private static function delivery(Order $order): ?string
+    {
+        if (! $order->delivery_method) {
+            return $order->origin === OrderOrigin::Bazar ? 'Bazar' : null;
+        }
+
+        $branch = $order->pickupBranch?->name;
+
+        return $order->delivery_method->getLabel().($branch ? " ({$branch})" : '');
     }
 
     /**
@@ -173,6 +194,9 @@ class SalesReport
             $row['payment_method'],
             $row['status'],
             $row['origin'],
+            $row['delivery'] ?? null,
+            $row['pieces'] ?? null,
+            $row['products'] ?? null,
             $row['stripe_payment_id'],
             $row['cfdi_uuid'],
             $money($row['fee_cents'] ?? null),

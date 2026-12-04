@@ -5,10 +5,11 @@ import { createInertiaApp } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = 'Hikari Candles & Co.';
 
 createInertiaApp({
-    title: (title) => `${title} - ${appName}`,
+    // Las páginas ya traen "- Hikari"; no se agrega el nombre de la app
+    title: (title) => (title ? (title.includes('Hikari') ? title : `${title} - Hikari`) : appName),
     resolve: (name) =>
         resolvePageComponent(
             `./Pages/${name}.jsx`,

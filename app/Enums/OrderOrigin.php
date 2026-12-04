@@ -9,12 +9,14 @@ enum OrderOrigin: string implements HasColor, HasLabel
 {
     case Web = 'web';
     case Whatsapp = 'whatsapp';
+    case Bazar = 'bazar';
 
     public function getLabel(): string
     {
         return match ($this) {
             self::Web => 'Web',
             self::Whatsapp => 'WhatsApp',
+            self::Bazar => 'Bazar',
         };
     }
 
@@ -23,6 +25,7 @@ enum OrderOrigin: string implements HasColor, HasLabel
         return match ($this) {
             self::Web => 'gray',
             self::Whatsapp => 'success',
+            self::Bazar => 'warning',
         };
     }
 }

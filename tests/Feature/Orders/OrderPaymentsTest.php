@@ -28,6 +28,14 @@ class OrderPaymentsTest extends TestCase
         return $order->refresh();
     }
 
+    private function paidOrder(): Order
+    {
+        $order = $this->order();
+        $order->payments()->create(['method' => PaymentMethod::Efectivo, 'status' => PaymentStatus::Completado, 'amount_cents' => 60000]);
+
+        return $order->refresh();
+    }
+
     public function test_recalcula_totales_desde_partidas(): void
     {
         $order = $this->order();
@@ -54,7 +62,7 @@ class OrderPaymentsTest extends TestCase
         $this->assertSame('2026-11-20 10:00:00', $order->paid_at->format('Y-m-d H:i:s'));
     }
 
-    public function test_pago_parcial_sigue_pendiente(): void
+    public function test_pago_parcial_marca_anticipo(): void
     {
         $order = $this->order();
 
@@ -64,8 +72,12 @@ class OrderPaymentsTest extends TestCase
             'amount_cents' => 30000,
         ]);
 
-        $this->assertSame(OrderStatus::Pendiente, $order->refresh()->status);
+        $this->assertSame(OrderStatus::AnticipoPagado, $order->refresh()->status);
         $this->assertNull($order->paid_at);
+
+        // El saldo completa el pago
+        $order->payments()->create(['method' => PaymentMethod::Efectivo, 'status' => PaymentStatus::Completado, 'amount_cents' => 30000]);
+        $this->assertSame(OrderStatus::Pagado, $order->refresh()->status);
     }
 
     public function test_pago_pendiente_no_cuenta(): void
@@ -120,9 +132,10 @@ class OrderPaymentsTest extends TestCase
 
     public function test_cambio_de_estado_guarda_fecha(): void
     {
-        $order = $this->order();
+        $order = $this->paidOrder();
 
-        $order->update(['status' => OrderStatus::Enviado]);
+        $order->update(['status' => OrderStatus::EnProduccion]);
+        $order->update(['status' => OrderStatus::Enviado, 'tracking_number' => '12345']);
 
         $this->assertNotNull($order->refresh()->shipped_at);
     }

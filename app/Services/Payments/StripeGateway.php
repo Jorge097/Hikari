@@ -60,7 +60,8 @@ class StripeGateway implements PaymentGateway
             $params['shipping_options'] = [[
                 'shipping_rate_data' => [
                     'type' => 'fixed_amount',
-                    'display_name' => 'Envío nacional',
+                    // Solo el domicilio local se cobra en línea; el nacional se cotiza
+                    'display_name' => 'Envío a domicilio (La Laguna)',
                     'fixed_amount' => ['amount' => $order->shipping_cents, 'currency' => $currency],
                 ],
             ]];

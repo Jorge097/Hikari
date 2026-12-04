@@ -19,6 +19,7 @@ class EditInvoice extends EditRecord
     {
         return [
             InvoiceResource::stampAction(),
+            InvoiceResource::markIssuedAction(),
         ];
     }
 }

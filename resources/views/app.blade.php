@@ -4,7 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <link rel="icon" type="image/jpeg" href="/images/Logo.png">
-        <title inertia>{{ config('app.name', 'Laravel') }}</title>
+        <title inertia>Hikari Candles &amp; Co.</title>
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">

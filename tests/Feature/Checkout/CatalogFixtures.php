@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Checkout;
 
+use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Scent;
@@ -12,6 +13,8 @@ trait CatalogFixtures
     protected Product $vela;
 
     protected Product $imperial;
+
+    protected Branch $branch;
 
     protected function seedCatalog(): void
     {
@@ -31,6 +34,11 @@ trait CatalogFixtures
         Scent::create(['name' => 'Lavanda', 'is_active' => false]);
         Size::create(['name' => 'Chica', 'extra_price' => 0]);
         Size::create(['name' => 'Grande', 'extra_price' => 260]);
+
+        $this->branch = Branch::create([
+            'name' => 'Hospital Ángeles', 'street' => 'Blvd. Independencia', 'neighborhood' => 'Centro',
+            'city' => 'Torreón', 'state' => 'Coahuila', 'postal_code' => '27000', 'is_active' => true,
+        ]);
     }
 
     protected function checkoutData(array $overrides = []): array
@@ -39,7 +47,8 @@ trait CatalogFixtures
             'name' => 'Ana López',
             'email' => 'ana@example.com',
             'phone' => '8711234567',
-            'delivery' => 'local',
+            'delivery' => 'recoger',
+            'pickup_branch_id' => $this->branch->id,
             'privacy_accepted' => true,
             'items' => [
                 ['product_id' => $this->vela->id, 'scent' => 'Vainilla', 'size' => '250g', 'quantity' => 2],

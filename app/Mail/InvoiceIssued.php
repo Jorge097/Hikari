@@ -6,6 +6,7 @@ use App\Models\Invoice;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -23,7 +24,11 @@ class InvoiceIssued extends Mailable implements ShouldQueue
 
     public function envelope(): Envelope
     {
+        $billing = config('hikari.billing_email');
+
         return new Envelope(
+            // Dudas de facturación van al correo de facturación
+            replyTo: $billing ? [new Address($billing, 'Facturación Hikari')] : [],
             subject: "{$this->invoice->typeLabel()} de tu pedido {$this->invoice->order->folio} — Hikari Candles & Co.",
         );
     }

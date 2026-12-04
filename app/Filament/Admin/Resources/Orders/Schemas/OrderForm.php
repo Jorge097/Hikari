@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Resources\Orders\Schemas;
 
+use App\Enums\DeliveryMethod;
 use App\Enums\OrderOrigin;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
@@ -11,6 +12,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\Scent;
 use App\Models\Size;
+use Closure;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Repeater;
@@ -45,14 +47,29 @@ class OrderForm
                             ->columnSpanFull(),
                         Select::make('origin')
                             ->label('Origen')
-                            ->options(OrderOrigin::class)
-                            ->default(OrderOrigin::Whatsapp)
+                            // Bazar solo desde Venta rápida
+                            ->options(fn (?Order $record) => collect(OrderOrigin::cases())
+                                ->reject(fn (OrderOrigin $origin) => $origin === OrderOrigin::Bazar && $record?->origin !== OrderOrigin::Bazar)
+                                ->mapWithKeys(fn (OrderOrigin $origin) => [$origin->value => $origin->getLabel()])
+                                ->all())
+                            ->default(OrderOrigin::Whatsapp->value)
                             ->required(),
+                        // Al crear queda pendiente; el pago lo ajusta solo
                         Select::make('status')
                             ->label('Estado')
-                            ->options(OrderStatus::class)
-                            ->default(OrderStatus::Pendiente)
-                            ->required(),
+                            ->visibleOn('edit')
+                            ->options(fn (?Order $record) => self::statusOptions($record))
+                            ->selectablePlaceholder(false)
+                            ->required()
+                            ->rules([
+                                fn (Get $get, ?Order $record): Closure => function (string $attribute, $value, Closure $fail) use ($get, $record) {
+                                    $to = OrderStatus::tryFrom((string) $value);
+
+                                    if ($record && $to && ($error = $record->transitionError($record->status, $to, $get('tracking_number')))) {
+                                        $fail($error);
+                                    }
+                                },
+                            ]),
                         Select::make('currency')
                             ->label('Moneda')
                             ->options(['MXN' => 'MXN', 'USD' => 'USD'])
@@ -93,11 +110,20 @@ class OrderForm
                             ->schema(self::itemFields()),
                     ]),
 
-                Section::make('Envío')
+                Section::make('Entrega y envío')
                     ->columns(3)
                     ->columnSpanFull()
                     ->collapsible()
                     ->schema([
+                        Select::make('delivery_method')
+                            ->label('Forma de entrega')
+                            ->options(DeliveryMethod::class)
+                            ->live(),
+                        Select::make('pickup_branch_id')
+                            ->label('Recoge en')
+                            ->relationship('pickupBranch', 'name', fn ($query) => $query->where('is_active', true))
+                            ->visible(fn (Get $get) => self::isPickup($get))
+                            ->required(fn (Get $get) => self::isPickup($get)),
                         MoneyInput::make('shipping_cents')->label('Costo de envío')->default(0),
                         TextInput::make('shipping_name')->label('Recibe'),
                         TextInput::make('shipping_phone')->label('Teléfono')->tel(),
@@ -181,6 +207,9 @@ class OrderForm
                 ->options(fn () => Size::orderBy('name')->pluck('name', 'name'))
                 ->live()
                 ->afterStateUpdated($fillFromCatalog),
+            TextInput::make('option')
+                ->label('Color / opción')
+                ->maxLength(100),
             TextInput::make('quantity')
                 ->label('Cantidad')
                 ->numeric()
@@ -192,6 +221,26 @@ class OrderForm
                 ->label('Precio unitario')
                 ->required(),
         ];
+    }
+
+    // Estado actual y los siguientes permitidos
+    // El estado del formulario trae enum o string
+    private static function isPickup(Get $get): bool
+    {
+        $method = $get('delivery_method');
+
+        return ($method instanceof DeliveryMethod ? $method : DeliveryMethod::tryFrom((string) $method)) === DeliveryMethod::Recoger;
+    }
+
+    private static function statusOptions(?Order $record): array
+    {
+        $current = $record?->status ?? OrderStatus::Pendiente;
+
+        $next = $record ? $record->allowedTransitions() : $current->transitions();
+
+        return collect([$current, ...$next])
+            ->mapWithKeys(fn (OrderStatus $status) => [$status->value => $status->getLabel()])
+            ->all();
     }
 
     private static function moneyEntry(string $name, string $label): TextEntry

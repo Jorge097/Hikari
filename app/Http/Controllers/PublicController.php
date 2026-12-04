@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Product;
-use App\Models\Scent;
 use App\Models\Size;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 class PublicController extends Controller
@@ -22,8 +21,8 @@ class PublicController extends Controller
                 $query->where('is_active', true);
             })
             ->inRandomOrder()
-            ->take(4)
-            ->get();
+            ->take(25) // 5 grupos de 5 en el carrusel
+            ->get(['id', 'name', 'slug', 'price', 'image']);
 
         $categories = Category::where('is_active', true)
             ->with([
@@ -37,8 +36,6 @@ class PublicController extends Controller
             ->get();
 
         return Inertia::render('Welcome', [
-            'canLogin' => Route::has('login'),
-            'canRegister' => Route::has('register'),
             'products' => $featuredProducts,
             'categories' => $categories,
         ]);
@@ -50,7 +47,7 @@ class PublicController extends Controller
     {
         $product = Product::where('slug', $slug)
             ->where('is_active', true)
-            ->with(['sizes', 'category'])
+            ->with(['sizes', 'category', 'colors'])
             ->whereHas('category', function ($query) {
                 $query->where('is_active', true);
             })
@@ -65,9 +62,8 @@ class PublicController extends Controller
             ->take(4)
             ->get();
 
-        $scents = Scent::where('is_active', true)
-            ->orderBy('name')
-            ->get(['id', 'name']);
+        // Aromas del producto (o todos) y su opción (color, etiqueta)
+        $scents = $product->availableScents()->map(fn (string $name) => ['id' => $name, 'name' => $name])->values();
 
         $sizes = Size::orderBy('name')
             ->get(['id', 'name', 'extra_price']);
@@ -77,7 +73,25 @@ class PublicController extends Controller
             'relatedProducts' => $relatedProducts,
             'scents' => $scents,
             'sizes' => $sizes,
+            'option' => $product->hasOption() ? ['label' => $product->optionName(), 'values' => $product->optionValues()] : null,
+            'branches' => $this->pickupBranches(),
+            // null = bajo pedido: no se muestra disponibilidad por local
+            'inStock' => $product->tracks_stock ? $product->inStockCombos() : null,
         ]);
+    }
+
+    // Locales activos para recoger (datos públicos)
+    private function pickupBranches()
+    {
+        return Branch::where('is_active', true)
+            ->orderBy('name')
+            ->get()
+            ->map(fn (Branch $branch) => [
+                'id' => $branch->id,
+                'name' => $branch->name,
+                'host_business' => $branch->host_business,
+                'address' => $branch->fullAddress(),
+            ]);
     }
 
     /* CATEGORÍAS */
@@ -124,6 +138,17 @@ class PublicController extends Controller
 
         }
 
+        // Solo lo que hay en ese local; un id inválido no filtra
+        $branches = $this->pickupBranches();
+        $local = $request->integer('local');
+        if (! $branches->contains('id', $local)) {
+            $local = null;
+        }
+
+        if ($local) {
+            $query->inStockAt($local);
+        }
+
         $products = $query->orderBy('sort', 'asc')->get();
 
         $categories = Category::where('is_active', true)
@@ -133,7 +158,8 @@ class PublicController extends Controller
         return Inertia::render('Velas', [
             'products' => $products,
             'categories' => $categories,
-            'filters' => $request->only(['search', 'category']),
+            'branches' => $branches,
+            'filters' => $request->only(['search', 'category']) + ['local' => $local],
         ]);
     }
 
@@ -144,16 +170,60 @@ class PublicController extends Controller
         return Inertia::render('Cart');
     }
 
-    /* DASHBOARD */
-
-    public function dashboard()
-    {
-        return Inertia::render('Dashboard');
-    }
-
     public function conocenos()
     {
-        return Inertia::render('Conocenos');
+        // Solo datos públicos de los locales activos
+        $branches = Branch::where('is_active', true)
+            ->orderBy('name')
+            ->get()
+            ->map(fn (Branch $branch) => [
+                'id' => $branch->id,
+                'name' => $branch->name,
+                'host_business' => $branch->host_business,
+                'address' => $branch->fullAddress(),
+                'references' => $branch->references,
+                'maps_url' => $branch->google_maps_url,
+                'phone' => $branch->phone,
+                'hours' => $branch->hoursSummary(),
+            ]);
+
+        return Inertia::render('Conocenos', ['branches' => $branches]);
+    }
+
+    public function terms()
+    {
+        return Inertia::render('TerminosCondiciones', $this->legalProps());
+    }
+
+    public function returns()
+    {
+        return Inertia::render('PoliticaDevoluciones', $this->legalProps());
+    }
+
+    public function shipping()
+    {
+        return Inertia::render('PoliticaEnvios', $this->legalProps());
+    }
+
+    // Datos comunes de las páginas legales (solo públicos)
+    private function legalProps(): array
+    {
+        $privacy = config('hikari.privacy');
+
+        return [
+            'version' => config('hikari.terms_version'),
+            'contact' => [
+                'responsible' => $privacy['responsible'],
+                'address' => $privacy['address'],
+                'email' => $privacy['email'],
+                'phone' => $privacy['phone'],
+                'billing' => config('hikari.billing_email'),
+            ],
+            'productionDays' => config('hikari.production_days'),
+            'shippingNationalCents' => (int) config('hikari.shipping_national_cents'),
+            'shippingLocalCents' => (int) config('hikari.shipping_local_cents'),
+            'freeShippingFromCents' => (int) config('hikari.free_shipping_from_cents'),
+        ];
     }
 
     public function privacy()

@@ -20,6 +20,7 @@ class ViewInvoice extends ViewRecord
         return [
             EditAction::make(),
             InvoiceResource::stampAction(),
+            InvoiceResource::markIssuedAction(),
             InvoiceResource::downloadAction('xml'),
             InvoiceResource::downloadAction('pdf'),
             InvoiceResource::fetchFilesAction(),
