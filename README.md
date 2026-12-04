@@ -37,16 +37,44 @@ Instagram: [@hikari.candlesandco](https://www.instagram.com/hikari.candlesandco/
 
 ## Stack
 
-| Capa | Tecnología |
-|---|---|
-| Backend | Laravel 12 · PHP 8.2+ |
-| Frontend | React + Inertia.js · Tailwind CSS · Headless UI · Vite |
-| Autenticación | Laravel Breeze · Sanctum |
-| Panel | Filament 5 |
-| Base de datos | MySQL (sesiones, cola y caché en BD) |
-| Pagos | Stripe (`stripe-php`) |
-| Extras | Códigos QR (chillerlan) · Exportación a Excel/CSV (OpenSpout) |
-| Hosting | Neubox (hosting compartido, sin SSH) |
+### Backend
+
+Encargado de la seguridad, el manejo de datos y las reglas de negocio.
+
+- **Framework:** ![Laravel](https://img.shields.io/badge/Laravel-FF2D20?style=flat-square&logo=laravel&logoColor=white) (v12)
+- **Lenguaje:** ![PHP](https://img.shields.io/badge/PHP-777BB4?style=flat-square&logo=php&logoColor=white) (v8.2+)
+- **Puente:** ![Inertia.js](https://img.shields.io/badge/Inertia.js-9553E9?style=flat-square&logo=inertia&logoColor=white) (adaptador del lado del servidor)
+- **Autenticación:** ![Laravel Breeze](https://img.shields.io/badge/Laravel_Breeze-FF2D20?style=flat-square&logo=laravel&logoColor=white) ![Sanctum](https://img.shields.io/badge/Sanctum-FF2D20?style=flat-square&logo=laravel&logoColor=white)
+
+### Frontend
+
+SPA (Single Page Application) reactiva y optimizada.
+
+- **Librería:** ![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB)
+- **Componentes:** ![Headless UI](https://img.shields.io/badge/Headless_UI-66E3FF?style=flat-square&logo=headlessui&logoColor=black)
+- **Estilos:** ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
+- **Compilador:** ![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
+
+### Panel de administración
+
+Gestión de productos, pedidos, sucursales y stock.
+
+- **Panel:** ![Filament](https://img.shields.io/badge/Filament-FDAE4B?style=flat-square) (v5)
+- **Extras:** ![chillerlan QR](https://img.shields.io/badge/chillerlan_QR-000000?style=flat-square) ![OpenSpout](https://img.shields.io/badge/OpenSpout-2E7D32?style=flat-square) (códigos QR y exportación a Excel/CSV)
+
+### Base de datos
+
+Datos del negocio, más sesiones, cola y caché en la misma base.
+
+- **Motor:** ![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=flat-square&logo=mysql&logoColor=white)
+- **ORM:** Eloquent (modelos y relaciones).
+
+### Pagos y hosting
+
+Cobro en línea y servidor de producción.
+
+- **Pagos:** ![Stripe](https://img.shields.io/badge/Stripe-635BFF?style=flat-square&logo=stripe&logoColor=white) (`stripe-php`)
+- **Hosting:** ![Neubox](https://img.shields.io/badge/Neubox-0055A5?style=flat-square) (hosting compartido, sin SSH)
 
 ## Cómo correrlo
 
