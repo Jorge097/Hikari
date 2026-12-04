@@ -24,12 +24,28 @@ class DatabaseSeederTest extends TestCase
 
     public function test_admin_de_desarrollo_con_contrasena_aleatoria(): void
     {
+        // env() lee primero $_SERVER y $_ENV (cargados del .env), así que se fijan los tres
+        $previous = [$_SERVER['SEED_ADMIN_EMAIL'] ?? null, $_ENV['SEED_ADMIN_EMAIL'] ?? null];
         putenv('SEED_ADMIN_EMAIL=dev@example.com');
+        $_SERVER['SEED_ADMIN_EMAIL'] = $_ENV['SEED_ADMIN_EMAIL'] = 'dev@example.com';
 
         try {
             $this->seed(DatabaseSeeder::class);
         } finally {
             putenv('SEED_ADMIN_EMAIL');
+            [$server, $env] = $previous;
+
+            if ($server === null) {
+                unset($_SERVER['SEED_ADMIN_EMAIL']);
+            } else {
+                $_SERVER['SEED_ADMIN_EMAIL'] = $server;
+            }
+
+            if ($env === null) {
+                unset($_ENV['SEED_ADMIN_EMAIL']);
+            } else {
+                $_ENV['SEED_ADMIN_EMAIL'] = $env;
+            }
         }
 
         $admin = User::where('email', 'dev@example.com')->firstOrFail();

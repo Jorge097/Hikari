@@ -133,7 +133,7 @@ class CheckoutTest extends TestCase
     public function test_domicilio_fuera_de_la_laguna_se_vuelve_nacional(): void
     {
         Mail::fake();
-        config(['hikari.shipping_local_cents' => 5000, 'hikari.shipping_national_cents' => 0]);
+        config(['hikari.shipping_local_cents' => 5000, 'hikari.shipping_national_cents' => 0, 'hikari.privacy.email' => 'hikari@example.com']);
         $data = ['delivery' => 'domicilio', 'pickup_branch_id' => null, 'shipping_address' => 'Calle 1, Centro', 'shipping_city' => 'Saltillo'];
 
         $this->post('/checkout', $this->checkoutData($data + ['shipping_postal_code' => '25000']))->assertSessionHasNoErrors();
