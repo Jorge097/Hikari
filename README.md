@@ -5,7 +5,7 @@
 **Tienda en línea de velas artesanales hechas a mano en Torreón, Coahuila.**
 
 ![Laravel](https://img.shields.io/badge/Laravel_12-FF2D20?style=flat-square&logo=laravel&logoColor=white)
-![PHP](https://img.shields.io/badge/PHP_8.2+-777BB4?style=flat-square&logo=php&logoColor=white)
+![PHP](https://img.shields.io/badge/PHP_8.3+-777BB4?style=flat-square&logo=php&logoColor=white)
 ![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB)
 ![Inertia](https://img.shields.io/badge/Inertia.js-9553E9?style=flat-square&logo=inertia&logoColor=white)
 ![Filament](https://img.shields.io/badge/Filament_5-FDAE4B?style=flat-square&logoColor=black)
@@ -47,7 +47,7 @@ Instagram: [@hikari.candlesandco](https://www.instagram.com/hikari.candlesandco/
 Encargado de la seguridad, el manejo de datos y las reglas de negocio.
 
 - **Framework:** ![Laravel](https://img.shields.io/badge/Laravel-FF2D20?style=flat-square&logo=laravel&logoColor=white) (v12)
-- **Lenguaje:** ![PHP](https://img.shields.io/badge/PHP-777BB4?style=flat-square&logo=php&logoColor=white) (v8.2+)
+- **Lenguaje:** ![PHP](https://img.shields.io/badge/PHP-777BB4?style=flat-square&logo=php&logoColor=white) (v8.3+)
 - **Puente:** ![Inertia.js](https://img.shields.io/badge/Inertia.js-9553E9?style=flat-square&logo=inertia&logoColor=white) (adaptador del lado del servidor)
 - **Autenticación:** ![Filament](https://img.shields.io/badge/Filament-FDAE4B?style=flat-square) (login solo del panel; la tienda no tiene registro)
 
@@ -83,7 +83,7 @@ Cobro en línea y servidor de producción.
 
 ## Cómo correrlo
 
-Requisitos: PHP 8.2+ **con la extensión `intl`** (Filament la necesita), Composer, Node y MySQL.
+Requisitos: PHP 8.3+ **con la extensión `intl`** (Filament la necesita), Composer, Node y MySQL.
 
 ```bash
 git clone https://github.com/Jorge097/Hikari.git
