@@ -27,12 +27,17 @@ Instagram: [@hikari.candlesandco](https://www.instagram.com/hikari.candlesandco/
 
 ### Funcionalidades
 
-- **Catálogo** por categorías, aromas, colores y tamaños, con existencias por local.
-- **Carrito y pago** con Stripe Checkout, confirmación de pedido y seguimiento por folio.
-- **Solicitud de factura** desde la tienda.
-- **Panel de administración** en Filament: productos, pedidos, clientes, locales, movimientos de inventario, facturas y reportes mensuales de ventas.
-- **Venta rápida para bazares** desde el panel, sin descontar existencias.
+- **Gestión de temporadas:** las velas de temporada se activan y desactivan desde el panel.
+- **Catálogo interactivo** por categorías, aromas, colores y tamaños, con carrusel de destacados y disponibilidad por local.
+- **Inventario por local y por color:** existencias por producto, aroma, color y sucursal, con historial de movimientos.
+- **Carrito y pago con Stripe Checkout:** confirmación del pedido, seguimiento por folio y correo al cliente y a Hikari por cada pedido pagado.
+- **Entrega:** recoger en el local más cercano según el código postal (con 2 días hábiles mínimo), envío a domicilio en La Laguna por $50, y envíos nacionales coordinados por WhatsApp.
+- **Facturas:** el cliente la pide desde la tienda, a Hikari le llega un aviso y la marca como emitida en el panel.
+- **Panel de administración en Filament:** productos, categorías, aromas, colores, tamaños, pedidos (con filtro por local y tipo de entrega), clientes, locales, inventario, facturas y reportes mensuales de ventas.
+- **Tablero de ventas:** resumen, gráfica de ventas, velas más vendidas, comisiones de Stripe y últimos pedidos.
+- **Venta rápida para bazares** desde el panel, y **códigos QR** de la tienda.
 - **Catálogo de Facebook** (`/facebook-catalogo.xml`) y páginas legales (privacidad, términos, envíos y devoluciones).
+- **Seguridad:** sin registro público (solo se entra al panel), webhook de Stripe firmado, límite de pedidos por IP y datos del cliente escapados en los correos.
 - **Diseño responsive** con Tailwind CSS, para celular y escritorio.
 
 ## Stack
@@ -44,7 +49,7 @@ Encargado de la seguridad, el manejo de datos y las reglas de negocio.
 - **Framework:** ![Laravel](https://img.shields.io/badge/Laravel-FF2D20?style=flat-square&logo=laravel&logoColor=white) (v12)
 - **Lenguaje:** ![PHP](https://img.shields.io/badge/PHP-777BB4?style=flat-square&logo=php&logoColor=white) (v8.2+)
 - **Puente:** ![Inertia.js](https://img.shields.io/badge/Inertia.js-9553E9?style=flat-square&logo=inertia&logoColor=white) (adaptador del lado del servidor)
-- **Autenticación:** ![Laravel Breeze](https://img.shields.io/badge/Laravel_Breeze-FF2D20?style=flat-square&logo=laravel&logoColor=white) ![Sanctum](https://img.shields.io/badge/Sanctum-FF2D20?style=flat-square&logo=laravel&logoColor=white)
+- **Autenticación:** ![Filament](https://img.shields.io/badge/Filament-FDAE4B?style=flat-square) (login solo del panel; la tienda no tiene registro)
 
 ### Frontend
 
