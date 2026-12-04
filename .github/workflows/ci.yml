@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  calidad:
+    name: Formato, build y pruebas
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.2'
+          extensions: mbstring, intl, pdo_sqlite, zip, bcmath, gd
+          coverage: none
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Instalar dependencias
+        run: |
+          composer install --prefer-dist --no-interaction --no-progress
+          npm ci
+
+      - name: Preparar entorno
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Formato (Pint)
+        run: vendor/bin/pint --test
+
+      - name: Compilar frontend
+        run: npm run build
+
+      - name: Pruebas
+        run: php artisan test
+
+      # Informativo: reporta avisos de cualquier severidad sin bloquear.
+      # La puerta de seguridad es el workflow "Seguridad" (Trivy, alta y crítica).
+      - name: Auditoría de dependencias
+        continue-on-error: true
+        run: |
+          composer audit --no-interaction --abandoned=report
+          npm audit --omit=dev --audit-level=high
