@@ -1,0 +1,2 @@
+# Falsos positivos revisados: contraseñas de prueba dentro de tests.
+10811ef6ad3f8aa9bb7f8231fdbd98c8840cf91f:tests/Feature/Panel/RolesTest.php:generic-api-key:89
